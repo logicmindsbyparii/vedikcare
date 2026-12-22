@@ -7,7 +7,7 @@ import { assets, CURRENCY, paiseToDecimal, PRICE_PAISE, site } from './src/conte
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-/** Injects title, meta, Open Graph and Product JSON-LD from src/content/site.ts. */
+/** Injects title, meta, Open Graph and brand + Product JSON-LD from src/content/site.ts. */
 function seoFromContent(): Plugin {
   return {
     name: 'vedikcare-seo',
@@ -44,6 +44,34 @@ function seoFromContent(): Plugin {
           seller: { '@type': 'Organization', name: site.company.marketedBy.name },
         },
       }
+      // Tells Google that VedikCare is a brand of its own (site name, logo, contact, social profiles).
+      // Social links join by themselves once real URLs replace the '#' placeholders in site.ts.
+      const profiles = site.socials.filter((s) => s.id !== 'whatsapp' && s.href.startsWith('https://')).map((s) => s.href)
+      const brandLd = {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'Organization',
+            '@id': `${url}/#organization`,
+            name: site.brand.name,
+            alternateName: 'Vedik Care',
+            url: `${url}/`,
+            logo: `${url}/favicon-192.png`,
+            description,
+            email: site.contact.email,
+            telephone: `+91 ${site.contact.phone}`,
+            ...(profiles.length ? { sameAs: profiles } : {}),
+          },
+          {
+            '@type': 'WebSite',
+            '@id': `${url}/#website`,
+            name: site.brand.name,
+            alternateName: ['Vedik Care', 'vedikcare.in'],
+            url: `${url}/`,
+            publisher: { '@id': `${url}/#organization` },
+          },
+        ],
+      }
       const tags = [
         `<title>${esc(title)}</title>`,
         `<meta name="description" content="${esc(description)}" />`,
@@ -56,6 +84,7 @@ function seoFromContent(): Plugin {
         `<meta property="og:image" content="${url}${assets.ogImage}" />`,
         `<meta property="og:locale" content="${locale}" />`,
         `<meta name="twitter:card" content="summary_large_image" />`,
+        `<script type="application/ld+json">${JSON.stringify(brandLd).replace(/</g, '\\u003c')}</script>`,
         `<script type="application/ld+json">${JSON.stringify(productLd).replace(/</g, '\\u003c')}</script>`,
       ]
       return html.replace('<!--SEO-->', tags.join('\n    '))
