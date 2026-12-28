@@ -33,7 +33,7 @@ export function RootLayout() {
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 2500))
     idle(() => {
       void import('./components/cart/CartDrawer')
-      // Who is signed in, so Add to cart answers at once.
+      // Who is signed in (optional), so checkout can fill in their email.
       if (!location.pathname.startsWith('/admin')) void useAccount.getState().load()
     })
   }, [])

@@ -162,15 +162,26 @@ describe('ordering', () => {
     paymentMethod: 'cod',
   }
 
-  it('is refused without a sign-in, whatever the browser sends', async () => {
+  it('works as a guest, with the email typed at checkout', async () => {
+    vi.stubEnv('SHADOWFAX_TOKEN', '')
+    inserted.length = 0
     const r = await call('orders/create', 'POST', { body: order })
-    expect(r.status).toBe(401)
-    expect(await r.json()).toMatchObject({ signIn: true })
+    expect(r.status).not.toBe(401)
+    expect(inserted).toHaveLength(1)
+    expect(inserted[0]!.email).toBe('someone-else@example.com')
+  })
+
+  it('a guest still needs a valid email', async () => {
+    inserted.length = 0
+    const r = await call('orders/create', 'POST', { body: { ...order, email: 'not-an-email' } })
+    expect(r.status).toBe(400)
+    expect(await r.json()).toMatchObject({ fields: { email: expect.any(String) } })
     expect(inserted).toEqual([])
   })
 
-  it('always uses the signed-in email', async () => {
+  it('signed in, always uses the signed-in email', async () => {
     vi.stubEnv('SHADOWFAX_TOKEN', '')
+    inserted.length = 0
     await call('orders/create', 'POST', { body: order, cookie: await signIn() })
     expect(inserted).toHaveLength(1)
     expect(inserted[0]!.email).toBe('a@example.com')

@@ -71,7 +71,7 @@ export const privacy: LegalDoc = {
           : []),
         ...(PIXEL
           ? [
-              'If you allow ad cookies: which shop pages you open, whether you add our product to your cart, start checkout or order, the order number and value, and technical details such as your IP address, browser and Meta’s cookie ID — to measure our Facebook and Instagram ads and show our ads to people likely to be interested. We do not send Meta your name, mobile number, email or address this way.',
+              'If you allow ad cookies: which shop pages you open, whether you add our product to your cart, start checkout or order, the order number and value, and technical details such as your IP address, browser and Meta’s cookie ID — to measure our Facebook and Instagram ads and show our ads to people likely to be interested. These go to Meta from your browser and, so that they still arrive when the browser blocks Meta, also from our server (Meta’s Conversions API). We do not send Meta your name, mobile number, email or address this way.',
             ]
           : []),
         'When you check delivery for a pincode: the pincode only, to show whether we deliver there and when. It is not linked to you.',
@@ -171,9 +171,9 @@ export const privacy: LegalDoc = {
       heading: '9. Cookies and tracking',
       body: [
         PIXEL
-          ? 'If you tap “Allow”, we use Meta’s advertising cookies (_fbp and _fbc) as described in section 2. Until then, or if you tap “No thanks”, these cookies are not set and nothing is sent to Meta for ads. To change your choice, tap “Ad cookies” at the bottom of the page. We use no other advertising, analytics or tracking cookies.'
+          ? 'If you tap “Allow”, we use Meta’s advertising cookies (_fbp and _fbc) as described in section 2, and a cookie of ours (vc_ads) that tells our server you allowed them. Until then, or if you tap “No thanks”, these cookies are not set and nothing is sent to Meta for ads, from your browser or from our server. To change your choice, tap “Ad cookies” at the bottom of the page. We use no other advertising, analytics or tracking cookies.'
           : 'We do not use advertising, analytics or tracking cookies.',
-        'Your browser keeps your checkout details for the open tab only (so you don’t lose them if you go back), and they disappear when you close the tab. When you sign in, a cookie that is needed for this keeps you signed in for up to 60 days, or until you sign out. Our team’s admin area uses a sign-in session.',
+        'Your browser keeps your checkout details for the open tab only (so you don’t lose them if you go back), and they disappear when you close the tab. You don’t need an account to order. If you choose to sign in, a cookie that is needed for this keeps you signed in for up to 60 days, or until you sign out. Our team’s admin area uses a sign-in session.',
         ...(WA ? ['If you ask for a cart reminder, your browser also remembers that you did (with the last four digits of the number), so you can cancel it.'] : []),
       ],
     },

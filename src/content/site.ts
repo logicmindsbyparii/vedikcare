@@ -43,6 +43,8 @@ export const DIRECTIONS_FOR_USE = [
   'Shake well or use a blender to mix and enjoy your thick & creamy shake.',
 ] as const
 export const MAX_QTY = 10
+/** The one product's id: the cart line, and content_ids in the Meta Pixel and Conversions API. */
+export const PRODUCT_SKU = 'vc-protein-chocolate-28x36g'
 
 const inr = new Intl.NumberFormat('en-IN')
 /**

@@ -1,13 +1,13 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import { MAX_QTY, MRP_PAISE, PRICE_PAISE, site } from '../content/site'
+import { MAX_QTY, MRP_PAISE, PRICE_PAISE, PRODUCT_SKU, site } from '../content/site'
 
 /**
  * Cart store (persisted to localStorage). Only the store exists for now:
  * the cart page and Razorpay checkout are the next phase.
  */
 
-export const PRODUCT_SKU = 'vc-protein-chocolate-28x36g'
+export { PRODUCT_SKU }
 
 export type CartItem = {
   sku: string

@@ -4,7 +4,7 @@ import { lockScroll } from '../../lib/lockScroll'
 import { useAccount } from '../../store/account'
 import { LoginForm } from './LoginForm'
 
-/** The sign-in window shown on Add to cart / Buy now. Native <dialog>: focus stays inside, Esc closes. */
+/** The optional sign-in window (opened from checkout's "Sign in"). Native <dialog>: focus stays inside, Esc closes. */
 export default function LoginDialog() {
   const open = useAccount((s) => s.loginOpen)
   return open ? <OpenDialog /> : null
@@ -47,9 +47,9 @@ function OpenDialog() {
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <h2 id="login-title" className="m-0 font-display text-[28px] font-extrabold leading-[1.1]">
-              Sign in to order
+              Sign in
             </h2>
-            <p className="m-0 mt-2 text-[14.5px] font-medium leading-[1.55] text-body">Then you can see where your order is at any time, without an order number.</p>
+            <p className="m-0 mt-2 text-[14.5px] font-medium leading-[1.55] text-body">Optional — see your past orders and where each one is, without an order number.</p>
           </div>
           <button type="button" onClick={close} aria-label="Close" className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-brown/25 bg-transparent text-xl text-brown hover:bg-brown hover:text-btn-text">
             ×
