@@ -17,9 +17,10 @@ function Pixel() {
   const last = useRef('')
 
   useEffect(() => {
-    const now = `${pathname} ${choice}`
-    if (last.current === now) return // React StrictMode runs effects twice in development
-    last.current = now
+    // Once per page: React StrictMode runs effects twice in development, and "No thanks" → "Allow"
+    // again on the same page must not count the page twice.
+    if (choice !== 'yes' || last.current === pathname) return
+    last.current = pathname
     trackPage(pathname, selectCount(useCart.getState()))
   }, [pathname, choice])
 
@@ -42,7 +43,7 @@ function Pixel() {
         <Button size="sm" variant="secondary" onClick={() => choose('no')}>
           No thanks
         </Button>
-        <Button size="sm" variant="secondary" onClick={() => choose('yes')}>
+        <Button size="sm" onClick={() => choose('yes')}>
           Allow
         </Button>
       </div>

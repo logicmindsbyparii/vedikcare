@@ -46,6 +46,7 @@ import * as ordersVerify from '../routes/orders/verify.js'
 import * as pincode from '../routes/pincode/[pin].js'
 import * as razorpayWebhook from '../routes/razorpay/webhook.js'
 import * as shippingQuote from '../routes/shipping/quote.js'
+import * as shopEvents from '../routes/shop-events.js'
 
 type Handler = (request: Request) => Promise<Response> | Response
 type RouteModule = Partial<Record<string, unknown>>
@@ -87,6 +88,7 @@ export const ROUTES: Record<string, RouteModule> = {
   'pincode/[pin]': pincode,
   'razorpay/webhook': razorpayWebhook,
   'shipping/quote': shippingQuote,
+  'shop-events': shopEvents,
 }
 
 const isParam = (p: string) => p.startsWith('[')

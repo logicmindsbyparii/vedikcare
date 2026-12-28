@@ -73,7 +73,7 @@ export function MobileNav({ className = '' }: { className?: string }) {
             ref={menuRef}
             id="mobile-menu"
             style={{ top: menuTop }}
-            className="fixed inset-x-0 bottom-0 z-50 flex flex-col justify-between gap-8 overflow-y-auto bg-cream px-[6%] pb-10 pt-6"
+            className="fixed inset-x-0 bottom-0 z-[55] flex flex-col justify-between gap-8 overflow-y-auto bg-cream px-[6%] pb-10 pt-6"
           >
             <nav aria-label="Menu">
               <ul className="m-0 flex list-none flex-col gap-1 p-0">
