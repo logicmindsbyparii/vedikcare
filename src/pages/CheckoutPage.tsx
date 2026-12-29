@@ -281,9 +281,7 @@ export default function CheckoutPage() {
         quote.status === 'loading'
           ? 'Still checking delivery to this pincode — one moment, then press Pay again.'
           : quote.status === 'not_serviceable'
-            ? GUJARAT_ONLY
-              ? `Sorry, we can’t deliver to this pincode. ${GUJARAT_ONLY_TEXT}`
-              : 'Sorry, we can’t deliver to this pincode yet. Please check it or use another address.'
+            ? 'Sorry, we can’t deliver to this pincode yet. Please check it or use another address.'
             : 'We couldn’t check delivery to this pincode. Check the pincode and try again.',
       )
       if (quote.status === 'unavailable') setQuoteRefresh((n) => n + 1)
@@ -498,7 +496,7 @@ export default function CheckoutPage() {
                         type="tel"
                         inputMode="numeric"
                         autoComplete="tel-national"
-                        placeholder="98765 43210"
+                        placeholder="XXXXX XXXXX"
                         className="co-inp rounded-l-none"
                         value={form.mobile}
                         onChange={(e) => set('mobile', normalizeMobile(e.target.value).slice(0, 10))}
@@ -552,7 +550,7 @@ export default function CheckoutPage() {
                 <Field id="city" label="City" error={errors.city}>
                   {(a) => <input {...a} name="city" autoComplete="address-level2" className="co-inp" value={form.city} onChange={(e) => set('city', e.target.value)} onBlur={() => blur('city')} />}
                 </Field>
-                <Field id="state" label="State" error={errors.state} hint={GUJARAT_ONLY && !outsideGujarat ? GUJARAT_ONLY_TEXT : undefined}>
+                <Field id="state" label="State" error={errors.state} >
                   {(a) => (
                     <select {...a} name="state" autoComplete="address-level1" className="co-inp co-select" value={form.state} onChange={(e) => set('state', e.target.value)} onBlur={() => blur('state')}>
                       <option value="">Select state</option>
@@ -650,7 +648,7 @@ function WhatsAppRequest() {
         <span className="co-num">3</span>Send your request
       </h2>
       <p className="mt-3 text-sm font-medium leading-[1.6] text-body">
-        We don’t take online orders outside Gujarat yet. Send us your request on WhatsApp and we’ll reply about delivery to your address. <strong className="text-ink">You pay nothing now.</strong>
+        For your address we take orders on WhatsApp. Send us your order and we’ll confirm delivery and payment with you. <strong className="text-ink">You pay nothing now.</strong>
       </p>
       <button
         type="submit"
@@ -712,7 +710,7 @@ function Field({
 }
 
 function PinHint({ outside, state, quote, onRetry }: { outside: boolean; state: PinState; quote: QuoteState; onRetry: () => void }) {
-  if (outside) return <span aria-live="polite">Outside Gujarat: fill in your details and send us your order request on WhatsApp.</span>
+  if (outside) return <span aria-live="polite">Fill in your details and send us your order on WhatsApp.</span>
   if (LIVE_SHIPPING && quote.status !== 'idle') return <QuoteHint quote={quote} onRetry={onRetry} cityFilled={state === 'found' || state === 'found-nodelivery'} />
   if (state === 'loading') return <span aria-live="polite">Looking up your pincode…</span>
   // "Delivery available" only once a real courier serviceability check exists (COURIER_SERVICEABILITY).
@@ -743,7 +741,7 @@ function QuoteHint({ quote, onRetry, cityFilled }: { quote: QuoteState; onRetry:
   if (quote.status === 'not_serviceable')
     return (
       <span aria-live="polite" className="font-bold text-[#A3392B]">
-        {GUJARAT_ONLY ? `Sorry, we can’t deliver to this pincode. ${GUJARAT_ONLY_TEXT}` : 'Sorry, we can’t deliver to this pincode yet.'}
+        Sorry, we can’t deliver to this pincode yet.
       </span>
     )
   return (
