@@ -11,7 +11,7 @@ export function OutsideGujarat({ pincode, state, qty, className = '' }: { pincod
   return (
     <div className={`rounded-2xl border border-gold/30 bg-cream p-4 ${className}`}>
       <p className="m-0 text-[13px] font-semibold leading-[1.5] text-body">
-        Outside Gujarat? Message us on WhatsApp and we’ll tell you when we can deliver to you. No payment is taken now.
+        To {pincode}, we take orders on WhatsApp. Message us and we’ll confirm delivery with you. No payment is taken now.
       </p>
       <a
         href={href}
