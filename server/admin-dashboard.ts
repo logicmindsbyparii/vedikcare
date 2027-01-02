@@ -11,7 +11,7 @@ export type DashRow = {
   order_no: string
   created_at: string
   paid_at: string | null
-  payment_status: 'created' | 'paid' | 'cod' | 'failed' | 'abandoned' | 'refunded' | 'partially_refunded'
+  payment_status: 'created' | 'paid' | 'cod' | 'failed' | 'abandoned' | 'cancelled' | 'refunded' | 'partially_refunded'
   fulfilment_status: 'new' | 'packed' | 'shipped' | 'delivered'
   qty: number
   total_paise: number

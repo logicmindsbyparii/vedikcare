@@ -146,6 +146,22 @@ ${copy.line}${status === 'shipped' && o.tracking_no ? `\n${o.courier} · trackin
   return { subject: copy.subject, text, html: layout(cfg, { preheader: copy.line, heading: copy.heading, body, test: o.is_test }) }
 }
 
+/** The admin cancelled the order before dispatch. `o` is the order as it was before cancelling. */
+export function orderCancelled(o: OrderRow, cfg: Config): EmailContent {
+  const due = o.payment_method === 'cod' ? 0 : o.total_paise - o.refunded_paise
+  const money =
+    due > 0
+      ? `We will refund ${rs(due)} to the card, UPI account, wallet or bank account you paid with. The money usually reaches you within 5–7 business days after we send it.`
+      : 'You have nothing to pay. If a courier still asks for cash for this order, please refuse the parcel.'
+  const line = `Your order ${o.order_no} has been cancelled and will not be delivered.`
+  const contact = `${cfg.siteUrl}${site.policies.contact}`
+  const body = `<p style="margin:0;">Hi ${esc(firstName(o))},</p><p style="margin:8px 0 0;">${esc(line)}</p><p style="margin:14px 0 0;">${esc(money)}</p>
+<p style="margin:14px 0 0;">Didn’t expect this? <a href="${esc(contact)}" style="color:${C.brown};font-weight:700;">Contact us</a> with your order number.</p>
+${button(orderUrl(o, cfg), 'View your order')}`
+  const text = `Hi ${firstName(o)},\n${line}\n${money}\nDidn’t expect this? Contact us: ${contact}\nOrder ${o.order_no}: ${orderUrl(o, cfg)}`
+  return { subject: `Your VedikCare order ${o.order_no} is cancelled`, text, html: layout(cfg, { preheader: line, heading: 'Your order is cancelled', body, test: o.is_test }) }
+}
+
 /** To the admin alert list: the courier reports a problem (returned to origin, cancelled, lost, undelivered…). */
 export function adminCourierProblem(o: OrderRow, status: string, cfg: Config): EmailContent {
   const admin = `${cfg.siteUrl}/admin/orders?order=${encodeURIComponent(o.order_no)}`

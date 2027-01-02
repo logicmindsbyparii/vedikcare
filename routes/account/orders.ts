@@ -11,8 +11,8 @@ type Row = Pick<
 >
 
 export function toMyOrder(o: Row): MyOrder {
-  const problem = !!o.courier_status && stageFor(o.courier_status) === 'problem'
-  const done = o.fulfilment_status === 'delivered'
+  const problem = o.payment_status !== 'cancelled' && !!o.courier_status && stageFor(o.courier_status) === 'problem'
+  const done = o.fulfilment_status === 'delivered' || o.payment_status === 'cancelled'
   return {
     orderNo: o.order_no,
     token: o.public_token,
@@ -43,7 +43,7 @@ export async function GET(request: Request) {
         .from('orders')
         .select('order_no, public_token, created_at, qty, total_paise, payment_status, fulfilment_status, packed_at, shipped_at, delivered_at, courier_status, courier_etd')
         .eq('email', email)
-        .in('payment_status', ['paid', 'cod', 'refunded', 'partially_refunded'])
+        .in('payment_status', ['paid', 'cod', 'cancelled', 'refunded', 'partially_refunded'])
         .order('created_at', { ascending: false })
         .limit(20),
       'my orders',

@@ -5,12 +5,13 @@ import { formatPaise } from '../../content/site'
 import { GST_REGISTERED } from '../../lib/features'
 import { LIVE_SHIPPING } from '../../lib/shipping'
 import { useAdmin, type EmailService } from './context'
+import { CancelOrder } from './CancelOrder'
 import { AdminPage, TrackButtons } from './ui'
 
 // ── Types (mirror /api/admin/*) ──────────────────────────────────────────────
-type PaymentStatus = 'created' | 'paid' | 'cod' | 'failed' | 'abandoned' | 'refunded' | 'partially_refunded'
+type PaymentStatus = 'created' | 'paid' | 'cod' | 'failed' | 'abandoned' | 'cancelled' | 'refunded' | 'partially_refunded'
 type Fulfilment = 'new' | 'packed' | 'shipped' | 'delivered'
-type Tab = 'all' | 'new' | 'packed' | 'shipped' | 'delivered' | 'failed' | 'refunded'
+type Tab = 'all' | 'new' | 'packed' | 'shipped' | 'delivered' | 'failed' | 'cancelled' | 'refunded'
 type Chip = 'all' | 'failed' | 'abandoned'
 type Range = 'today' | '7d' | '30d' | 'all'
 
@@ -86,6 +87,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'shipped', label: 'Shipped' },
   { key: 'delivered', label: 'Delivered' },
   { key: 'failed', label: 'Failed' },
+  { key: 'cancelled', label: 'Cancelled' },
   { key: 'refunded', label: 'Refunded' },
 ]
 const RANGES: { key: Range; label: string }[] = [
@@ -99,6 +101,7 @@ const PAY: Record<PaymentStatus, { label: string; style: string }> = {
   cod: { label: 'COD', style: 'bg-[#FBE7B8] text-[#6B4A06]' },
   failed: { label: 'Failed', style: 'bg-[#F6D9D4] text-[#8E2B1F]' },
   abandoned: { label: 'Abandoned', style: 'bg-[#EEE5D8] text-[#6E4B30]' },
+  cancelled: { label: 'Cancelled', style: 'bg-[#F6D9D4] text-[#8E2B1F]' },
   refunded: { label: 'Refunded', style: 'bg-[#EEE5D8] text-[#5A3B26]' },
   partially_refunded: { label: 'Part refunded', style: 'bg-[#EEE5D8] text-[#5A3B26]' },
   created: { label: 'Awaiting payment', style: 'border border-gold-text/30 bg-transparent text-[#6E4B30]' },
@@ -133,12 +136,13 @@ const EVENT_LABELS: Record<string, string> = {
   shiprocket_created: 'Sent to Shiprocket (old)', shiprocket_awb: 'Courier assigned via Shiprocket (old)', shiprocket_pickup: 'Pickup scheduled via Shiprocket (old)',
   shiprocket_ship_failed: 'Shiprocket booking failed (old)', shadowfax_booked: 'Booked with Shadowfax (AWB + pickup)', shadowfax_book_failed: 'Shadowfax booking failed',
   courier_status: 'Courier update', cod_confirmed: 'Cash-on-delivery order confirmed', cod_collected: 'Cash collected on delivery',
+  cancelled: 'Order cancelled',
 }
 /** Courier steps come from the courier's tracking webhook, not an admin. */
 const eventLabel = (e: Detail['events'][number]) =>
   e.source === 'courier'
     ? `${e.type === 'courier_status' ? 'Courier update' : `${STATUS[e.type as Fulfilment]?.label ?? e.type} (courier)`}${typeof e.detail.status === 'string' ? `: ${e.detail.status.toLowerCase()}` : ''}`
-    : `${EVENT_LABELS[e.type] ?? e.type}${e.type === 'whatsapp_failed' && typeof e.detail.reason === 'string' ? ` — ${e.detail.reason}` : ''}`
+    : `${EVENT_LABELS[e.type] ?? e.type}${e.type === 'cancelled' && typeof e.detail.reason === 'string' ? `: ${e.detail.reason}${e.detail.courier === 'skipped' ? ' (website only)' : ''}` : ''}${e.type === 'whatsapp_failed' && typeof e.detail.reason === 'string' ? ` — ${e.detail.reason}` : ''}`
 
 const dateFmt = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' })
 const fmtDate = (iso: string) => dateFmt.format(new Date(iso))
@@ -765,6 +769,8 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
   const canBook = !!d?.shadowfaxEnv && !!o && shippable(o) && !o.tracking_no && (o.fulfilment_status === 'new' || o.fulfilment_status === 'packed')
   const canLabel = sfxBooked && !!o?.tracking_no && o.fulfilment_status !== 'delivered'
   const addr = o ? [o.line1, o.line2, o.landmark ? `Near ${o.landmark}` : '', `${o.city}, ${o.state} ${o.pincode}`].filter(Boolean).join(', ') : ''
+  /** Paid online and not given back yet. */
+  const refundDue = o && o.payment_method !== 'cod' && o.paid_at ? o.total_paise - o.refunded_paise : 0
   const closed = o
     ? o.payment_status === 'failed'
       ? 'Payment failed — nothing to fulfil. The customer can retry from their saved cart.'
@@ -772,13 +778,15 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
         ? 'Abandoned — no payment was received within 30 minutes. No emails are sent.'
         : o.payment_status === 'created'
           ? 'Awaiting payment.'
-          : o.payment_status === 'refunded'
-            ? 'Refunded via Razorpay.'
-            : o.payment_status === 'partially_refunded'
-              ? 'Partly refunded via Razorpay.'
-              : o.fulfilment_status === 'delivered'
-                ? 'Delivered — order complete.'
-                : null
+          : o.payment_status === 'cancelled'
+            ? 'Cancelled: do not ship.'
+            : o.payment_status === 'refunded'
+              ? 'Refunded via Razorpay.'
+              : o.payment_status === 'partially_refunded'
+                ? 'Partly refunded via Razorpay.'
+                : o.fulfilment_status === 'delivered'
+                  ? 'Delivered — order complete.'
+                  : null
     : null
 
   return (
@@ -821,7 +829,12 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
               </div>
             )}
             {o.credit_note_required && (
-              <div className="rounded-[14px] border border-[#E2A93B] bg-[#FFF4DA] p-3.5 text-[13px] font-bold text-[#6B4A06]">Refunded: credit note required (ask the CA).</div>
+              <div className="rounded-[14px] border border-[#E2A93B] bg-[#FFF4DA] p-3.5 text-[13px] font-bold text-[#6B4A06]">{o.payment_status === 'cancelled' ? 'Cancelled' : 'Refunded'}: credit note required (ask the CA).</div>
+            )}
+            {o.payment_status === 'cancelled' && refundDue > 0 && (
+              <div role="alert" className="rounded-[14px] bg-[#F6D9D4] p-3.5 text-[13px] font-bold leading-[1.5] text-[#8E2B1F]">
+                Refund due: {formatPaise(refundDue)}. Refund payment {o.razorpay_payment_id} in the Razorpay dashboard; this order then shows as Refunded.
+              </div>
             )}
             {o.post_payment_error && (
               <div className="rounded-[14px] bg-[#F6D9D4] p-3.5 text-[13px] font-semibold text-[#8E2B1F]">A post-payment step failed and will be retried automatically: {o.post_payment_error}</div>
@@ -878,8 +891,8 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
                 </div>
               )}
               {o.payment_method === 'cod' ? (
-                <div className={`mt-1.5 rounded-[10px] px-2.5 py-1.5 font-bold ${o.payment_status === 'cod' ? 'bg-[#FBE7B8] text-[#6B4A06]' : 'bg-[#DCEFD8] text-[#2F6B2E]'}`}>
-                  {o.payment_status === 'cod' ? `Cash on delivery: courier collects ${formatPaise(o.total_paise)}` : 'Cash on delivery: collected'}
+                <div className={`mt-1.5 rounded-[10px] px-2.5 py-1.5 font-bold ${o.payment_status === 'cod' ? 'bg-[#FBE7B8] text-[#6B4A06]' : o.payment_status === 'cancelled' ? 'bg-[#EEE5D8] text-[#5A3B26]' : 'bg-[#DCEFD8] text-[#2F6B2E]'}`}>
+                  {o.payment_status === 'cod' ? `Cash on delivery: courier collects ${formatPaise(o.total_paise)}` : o.payment_status === 'cancelled' ? 'Cash on delivery: nothing to collect' : 'Cash on delivery: collected'}
                 </div>
               ) : (
                 <div className="mt-1.5 flex justify-between gap-3">
@@ -902,14 +915,16 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
                   <button type="button" className="adm-btn adm-btn-soft !px-3.5 !py-2.5" onClick={download} disabled={busy === 'pdf'}>
                     {busy === 'pdf' ? 'Preparing…' : 'Download PDF'}
                   </button>
-                  <button
-                    type="button"
-                    className="adm-btn adm-btn-outline !px-3.5 !py-2.5"
-                    disabled={busy === 'resend'}
-                    onClick={() => act('resend', () => adminFetch(`/api/admin/orders/${o.id}/resend`, { method: 'POST' }), `Invoice re-sent to ${o.email}`)}
-                  >
-                    {busy === 'resend' ? 'Sending…' : 'Resend email'}
-                  </button>
+                  {o.payment_status !== 'cancelled' && (
+                    <button
+                      type="button"
+                      className="adm-btn adm-btn-outline !px-3.5 !py-2.5"
+                      disabled={busy === 'resend'}
+                      onClick={() => act('resend', () => adminFetch(`/api/admin/orders/${o.id}/resend`, { method: 'POST' }), `Invoice re-sent to ${o.email}`)}
+                    >
+                      {busy === 'resend' ? 'Sending…' : 'Resend email'}
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -1038,6 +1053,19 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
                     {busy === 'delivered' ? 'Saving…' : o.payment_status === 'cod' ? 'Mark as delivered (cash collected)' : 'Mark as delivered'}
                   </button>
                 </>
+              )}
+              {shippable(o) && (o.fulfilment_status === 'new' || o.fulfilment_status === 'packed') && (
+                <CancelOrder
+                  orderId={o.id}
+                  orderNo={o.order_no}
+                  awb={o.tracking_no}
+                  refundDuePaise={refundDue}
+                  disabled={!!busy}
+                  onCancelled={(message) => {
+                    onChanged(message)
+                    void reload()
+                  }}
+                />
               )}
               {closed && <p className="m-0 text-[13px] font-semibold text-body">{closed}</p>}
               <p className="mb-0 mt-2.5 text-[11.5px] font-medium text-muted">

@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     // At most 3 emails a day per email / mobile, whoever asks.
     if (!(await allow('order-remind-contact', isEmail ? contact : mobile, 3, 86_400))) return ok
 
-    let q = db().from('orders').select('order_no, created_at, total_paise, public_token, name, is_test, email').in('payment_status', ['paid', 'cod', 'refunded', 'partially_refunded'])
+    let q = db().from('orders').select('order_no, created_at, total_paise, public_token, name, is_test, email').in('payment_status', ['paid', 'cod', 'cancelled', 'refunded', 'partially_refunded'])
     q = isEmail ? q.eq('email', contact) : q.eq('mobile', mobile)
     const r = await q.order('created_at', { ascending: false }).limit(5)
     if (r.error) throw new Error(r.error.message)

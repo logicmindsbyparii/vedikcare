@@ -21,6 +21,7 @@ import * as adminDashboard from '../routes/admin/dashboard.js'
 import * as adminExport from '../routes/admin/export.js'
 import * as adminOffersId from '../routes/admin/offers/[id].js'
 import * as adminOffers from '../routes/admin/offers/index.js'
+import * as adminOrderCancel from '../routes/admin/orders/[id]/cancel.js'
 import * as adminOrderInvoice from '../routes/admin/orders/[id]/invoice.js'
 import * as adminOrder from '../routes/admin/orders/[id]/index.js'
 import * as adminOrderResend from '../routes/admin/orders/[id]/resend.js'
@@ -65,6 +66,7 @@ export const ROUTES: Record<string, RouteModule> = {
   'admin/offers/[id]': adminOffersId,
   'admin/orders': adminOrders,
   'admin/orders/[id]': adminOrder,
+  'admin/orders/[id]/cancel': adminOrderCancel,
   'admin/orders/[id]/invoice': adminOrderInvoice,
   'admin/orders/[id]/resend': adminOrderResend,
   'admin/orders/[id]/ship': adminOrderShip,

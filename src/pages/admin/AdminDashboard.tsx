@@ -22,7 +22,7 @@ const AXIS = '#CDBB9F'
 const UP = '#2F6B2E'
 const DOWN = '#A3392B'
 
-const PAY_LABEL: Record<string, string> = { paid: 'Paid', cod: 'Cash on delivery', created: 'Awaiting payment', failed: 'Failed', abandoned: 'Abandoned', refunded: 'Refunded', partially_refunded: 'Part refunded' }
+const PAY_LABEL: Record<string, string> = { paid: 'Paid', cod: 'Cash on delivery', created: 'Awaiting payment', failed: 'Failed', abandoned: 'Abandoned', cancelled: 'Cancelled', refunded: 'Refunded', partially_refunded: 'Part refunded' }
 const FUL_LABEL: Record<string, string> = { new: 'To pack', packed: 'Packed', shipped: 'Shipped', delivered: 'Delivered' }
 const METHOD: Record<string, string> = { upi: 'UPI', card: 'Card', netbanking: 'Netbanking', wallet: 'Wallet', emi: 'EMI', paylater: 'Pay later', other: 'Other' }
 

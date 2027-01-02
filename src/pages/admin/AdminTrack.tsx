@@ -15,7 +15,7 @@ type TrackData = {
     packed_at: string | null
     shipped_at: string | null
     delivered_at: string | null
-    payment_status: 'created' | 'paid' | 'cod' | 'failed' | 'abandoned' | 'refunded' | 'partially_refunded'
+    payment_status: 'created' | 'paid' | 'cod' | 'failed' | 'abandoned' | 'cancelled' | 'refunded' | 'partially_refunded'
     fulfilment_status: 'new' | 'packed' | 'shipped' | 'delivered'
     payment_method: string | null
     name: string
@@ -52,6 +52,7 @@ const NOT_ACTIVE: Partial<Record<TrackData['order']['payment_status'], string>> 
   created: 'Awaiting payment: nothing to ship yet.',
   failed: 'Payment failed: nothing to ship.',
   abandoned: 'Abandoned: no payment was received, nothing to ship.',
+  cancelled: 'Cancelled: this order will not be shipped.',
   refunded: 'This order was refunded.',
 }
 
@@ -114,7 +115,7 @@ function Tracking({ order: o, events }: { order: TrackData['order']; events: Tra
         <h2 id="track-status" className="m-0 mt-1 text-[22px] font-extrabold">
           {closed ?? NOW[o.fulfilment_status]}
         </h2>
-        {(!closed || o.packed_at) && <Steps order={o} />}
+        {(!closed || (o.packed_at && o.payment_status !== 'cancelled')) && <Steps order={o} />}
       </section>
 
       <div className="grid gap-5">
@@ -129,7 +130,7 @@ function Tracking({ order: o, events }: { order: TrackData['order']; events: Tra
                   {o.courier_status_at && ` · ${when(o.courier_status_at)}`}
                 </div>
               )}
-              {o.courier_etd && o.fulfilment_status !== 'delivered' && <div>Expected by {dayFmt.format(new Date(o.courier_etd))}</div>}
+              {o.courier_etd && !closed && o.fulfilment_status !== 'delivered' && <div>Expected by {dayFmt.format(new Date(o.courier_etd))}</div>}
               {o.tracking_url && (
                 <a href={o.tracking_url} target="_blank" rel="noopener noreferrer" className="adm-btn adm-btn-outline mt-3 inline-block no-underline">
                   Track on {o.courier} ↗
@@ -160,7 +161,7 @@ function Tracking({ order: o, events }: { order: TrackData['order']; events: Tra
           {address}
           <div className="adm-k mb-1 mt-3">ORDER</div>
           {o.qty} {o.qty === 1 ? 'box' : 'boxes'} · {formatPaise(o.total_paise)}
-          {o.payment_method === 'cod' && (
+          {o.payment_method === 'cod' && o.payment_status !== 'cancelled' && (
             <div className="mt-1.5 rounded-[10px] bg-[#FBE7B8] px-2.5 py-1.5 font-bold text-[#6B4A06]">
               {o.payment_status === 'cod' ? `Cash on delivery: courier collects ${formatPaise(o.total_paise)}` : 'Cash on delivery: collected'}
             </div>

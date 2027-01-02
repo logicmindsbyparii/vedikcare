@@ -5,7 +5,7 @@ import { paymentsLive } from './config.js'
 import { db, must } from './db.js'
 import type { OrderRow } from './types.js'
 
-export const TABS = ['all', 'new', 'packed', 'shipped', 'delivered', 'failed', 'refunded'] as const
+export const TABS = ['all', 'new', 'packed', 'shipped', 'delivered', 'failed', 'cancelled', 'refunded'] as const
 export type Tab = (typeof TABS)[number]
 export type FailedChip = 'all' | 'failed' | 'abandoned'
 
@@ -51,6 +51,8 @@ function applyTab(query: Query, tab: Tab, chip: FailedChip) {
       return query.in('payment_status', ['paid', 'cod']).eq('fulfilment_status', tab)
     case 'failed':
       return chip === 'all' ? query.in('payment_status', ['failed', 'abandoned']) : query.eq('payment_status', chip)
+    case 'cancelled':
+      return query.eq('payment_status', 'cancelled')
     case 'refunded':
       return query.in('payment_status', ['refunded', 'partially_refunded'])
     default:
