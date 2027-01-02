@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { useParallax, useSectionReveal } from '../../animations'
 import { assets, formatPaise, MAX_QTY, MRP_PAISE, PRICE_PAISE, SACHETS_PER_BOX, SAVE_PAISE, site } from '../../content/site'
 import { useNavigate } from 'react-router'
@@ -35,6 +36,7 @@ export function Shop({ page = false }: { page?: boolean }) {
   }
   const [flash, setFlash] = useState<'add' | null>(null)
   const [status, setStatus] = useState('')
+  const buttons = useRef<HTMLDivElement>(null)
   const add = useCart((s) => s.add)
   const setCartQty = useCart((s) => s.setCartQty)
   const openCart = useUi((s) => s.openCart)
@@ -69,9 +71,9 @@ export function Shop({ page = false }: { page?: boolean }) {
 
   return (
     <section ref={root} id={shop.id} aria-labelledby="h-shop" className={`relative overflow-hidden bg-cream ${page ? 'pb-20 pt-6 md:pb-24 md:pt-10' : 'pb-24 pt-20 md:pb-[130px] md:pt-[120px]'}`}>
-      <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-10 px-[6%] lg:flex-row lg:gap-[60px]">
+      <div className={`mx-auto flex max-w-[1440px] flex-col items-center gap-10 px-[6%] lg:flex-row lg:gap-[60px] ${page ? 'max-sm:gap-5' : ''}`}>
         {/* Fanned sachets */}
-        <div data-parallax="48" className="relative aspect-[1/.85] w-full max-w-[620px] lg:flex-[1_1_460px]">
+        <div data-parallax="48" className={`relative w-full max-w-[620px] lg:flex-[1_1_460px] ${page ? 'max-sm:aspect-[1/.85] max-sm:max-w-[240px] sm:aspect-[1/.85]' : 'aspect-[1/.85]'}`}>
           <div
             aria-hidden="true"
             data-parallax="0"
@@ -88,7 +90,10 @@ export function Shop({ page = false }: { page?: boolean }) {
                 alt={front ? shop.sachetsAlt : ''}
                 width={620}
                 height={908}
-                loading="lazy"
+                // On /shop this is the first thing ad visitors see: load it at once (index.html preloads it).
+                deferred={!page}
+                loading={page ? 'eager' : 'lazy'}
+                fetchPriority={page ? 'high' : 'auto'}
                 decoding="async"
                 className={`shop-fan ${cls}`}
                 style={{
@@ -163,7 +168,7 @@ export function Shop({ page = false }: { page?: boolean }) {
             </li>
           </ul>
 
-          <div data-reveal="up" style={d(0.45)} className="mt-[30px] flex flex-wrap items-center gap-3.5">
+          <div ref={buttons} data-reveal="up" style={d(0.45)} className="mt-[30px] flex flex-wrap items-center gap-3.5">
             <div role="group" aria-label={shop.qtyLabel} className="flex h-14 items-center rounded-full border-2 border-brown">
               <button
                 type="button"
@@ -204,6 +209,7 @@ export function Shop({ page = false }: { page?: boolean }) {
           <DeliveryCheck qty={qty} />
         </div>
       </div>
+      {page && <BuyBar watch={buttons} qty={qty} onBuy={onBuy} />}
 
       {/* Upcoming flavours: shown, not orderable yet */}
       <div id={shop.upcoming.id} className="mx-auto mt-16 max-w-[1440px] scroll-mt-24 px-[6%] md:mt-20">
@@ -226,6 +232,7 @@ export function Shop({ page = false }: { page?: boolean }) {
                     width={1200}
                     height={800}
                     loading="lazy"
+                    fetchPriority="low"
                     decoding="async"
                     className="block h-auto w-full"
                   />
@@ -254,5 +261,48 @@ export function Shop({ page = false }: { page?: boolean }) {
         </ul>
       </div>
     </section>
+  )
+}
+
+/**
+ * Phones, /shop only: the price and Buy now stay at the bottom of the screen until the real buttons
+ * scroll into view. --buy-bar lifts the cookie question and the WhatsApp button above it.
+ */
+function BuyBar({ watch, qty, onBuy }: { watch: RefObject<HTMLDivElement | null>; qty: number; onBuy: () => void }) {
+  const [hidden, setHidden] = useState(false)
+
+  useEffect(() => {
+    const el = watch.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => setHidden(e.isIntersecting), { threshold: 0.6 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [watch])
+
+  useEffect(() => {
+    const phone = window.matchMedia('(max-width: 639px)')
+    const root = document.documentElement
+    const apply = () => root.style.setProperty('--buy-bar', phone.matches && !hidden ? '68px' : '0px')
+    apply()
+    phone.addEventListener('change', apply)
+    return () => {
+      phone.removeEventListener('change', apply)
+      root.style.removeProperty('--buy-bar')
+    }
+  }, [hidden])
+
+  if (hidden) return null
+  // Outside the section: its entrance animations use transforms, which would trap a fixed element.
+  return createPortal(
+    <div className="fixed inset-x-0 bottom-0 z-30 flex h-[68px] items-center justify-between gap-3 border-t border-gold/35 bg-card px-4 shadow-[0_-8px_24px_rgba(43,20,11,.12)] sm:hidden">
+      <span>
+        <span className="block text-[19px] font-extrabold leading-tight text-ink">{formatPaise(PRICE_PAISE * qty)}</span>
+        <span className="block text-[11.5px] font-semibold text-muted">{shop.barNote}</span>
+      </span>
+      <Button size="sm" className="!px-8 !py-3.5 !text-[15px]" onClick={onBuy}>
+        {shop.buyNow}
+      </Button>
+    </div>,
+    document.body,
   )
 }

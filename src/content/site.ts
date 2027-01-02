@@ -304,6 +304,8 @@ export const site = {
     addToCart: 'Add to cart',
     added: 'Added ✓',
     buyNow: 'Buy now',
+    /** Under the price in the phone's buy bar. */
+    barNote: 'Box of 28 · free delivery online',
     note: 'Sold as a box of 28 — sachets are not sold individually. Free delivery · secure payment via Razorpay.',
     /** Shown after the note while cash on delivery is switched on (COD_ENABLED). */
     codNote: `Cash on delivery available for ${formatPaise(COD_FEE_PAISE, 'never')} extra per order.`,

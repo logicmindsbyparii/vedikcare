@@ -31,19 +31,20 @@ function Pixel() {
   return (
     <section
       aria-label="Ad cookies"
-      className="fixed inset-x-3 bottom-3 z-50 rounded-[22px] border border-gold/35 bg-card p-5 text-ink shadow-[0_18px_48px_rgba(43,20,11,.28)] sm:left-5 sm:right-auto sm:bottom-5 sm:w-[400px]"
+      className="fixed inset-x-2 bottom-[calc(8px+var(--buy-bar,0px))] z-50 rounded-[18px] border border-gold/35 bg-card px-3.5 py-3 text-ink shadow-[0_18px_48px_rgba(43,20,11,.28)] sm:left-5 sm:right-auto sm:bottom-5 sm:w-[400px] sm:rounded-[22px] sm:p-5"
     >
-      <p className="m-0 text-[14px] font-medium leading-[1.55] text-body">
+      {/* Phones: kept small, so the product, its price and the buy button stay in view. */}
+      <p className="m-0 text-[12.5px] font-medium leading-[1.45] text-body sm:text-[14px] sm:leading-[1.55]">
         May we use Meta (Facebook and Instagram) cookies to see which ads work and show you our ads? The shop works the same either way.{' '}
         <Link to={site.policies.privacy} className="font-bold text-brown underline underline-offset-2">
           Privacy notice
         </Link>
       </p>
-      <div className="mt-4 grid grid-cols-2 gap-2.5">
-        <Button size="sm" variant="secondary" onClick={() => choose('no')}>
+      <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:mt-4">
+        <Button size="sm" variant="secondary" className="max-sm:!py-[7px]" onClick={() => choose('no')}>
           No thanks
         </Button>
-        <Button size="sm" onClick={() => choose('yes')}>
+        <Button size="sm" className="max-sm:!py-[9px]" onClick={() => choose('yes')}>
           Allow
         </Button>
       </div>
