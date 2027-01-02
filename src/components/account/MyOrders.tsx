@@ -11,11 +11,12 @@ const etd = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { weekday
 
 const STEPS = ['Ordered', 'Packed', 'Shipped', 'Delivered'] as const
 const RANK = { new: 0, packed: 1, shipped: 2, delivered: 3 } as const
-const PAYMENT: Record<MyOrder['paymentStatus'], string> = { paid: 'Paid', cod: 'Cash on delivery', refunded: 'Refunded', partially_refunded: 'Partly refunded' }
+const PAYMENT: Record<MyOrder['paymentStatus'], string> = { paid: 'Paid', cod: 'Cash on delivery', cancelled: 'Cancelled', refunded: 'Refunded', partially_refunded: 'Partly refunded' }
 
 /** One plain sentence: where is it now? */
 function now(o: MyOrder): string {
   if (o.problem) return 'The courier reported a problem with this delivery. Please contact us and we’ll help.'
+  if (o.paymentStatus === 'cancelled') return 'This order was cancelled.'
   if (o.paymentStatus === 'refunded') return 'This order was refunded.'
   if (o.fulfilmentStatus === 'delivered') return o.deliveredAt ? `Delivered on ${day(o.deliveredAt)}.` : 'Delivered.'
   if (o.fulfilmentStatus === 'shipped') return `${o.courierStatus ?? 'On its way'}.`
@@ -25,7 +26,7 @@ function now(o: MyOrder): string {
 
 function OrderCard({ o }: { o: MyOrder }) {
   const rank = RANK[o.fulfilmentStatus]
-  const stopped = o.paymentStatus === 'refunded' || o.problem
+  const stopped = o.paymentStatus === 'refunded' || o.paymentStatus === 'cancelled' || o.problem
   return (
     <li className="order-card">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -59,7 +60,7 @@ function OrderCard({ o }: { o: MyOrder }) {
         {o.courierEtd && !stopped && <span className="block text-[13.5px] font-semibold text-veg">Expected by {etd(o.courierEtd)}</span>}
       </p>
       <Link to={`/order/${o.token}`} className="mt-4 inline-flex min-h-11 items-center rounded-full border-2 border-brown px-5 text-sm font-extrabold text-brown no-underline hover:bg-brown hover:text-btn-text">
-        Order details and invoice
+        {o.paymentStatus === 'cancelled' ? 'Order details' : 'Order details and invoice'}
       </Link>
     </li>
   )

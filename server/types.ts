@@ -1,7 +1,7 @@
 /** Database row shapes (see supabase/migrations). Amounts are integer paise. */
 
-/** 'cod' = cash on delivery, confirmed; it becomes 'paid' when the parcel is delivered. */
-export type PaymentStatus = 'created' | 'paid' | 'cod' | 'failed' | 'abandoned' | 'refunded' | 'partially_refunded'
+/** 'cod' = cash on delivery, confirmed; it becomes 'paid' when the parcel is delivered. 'cancelled' = by an admin, before dispatch. */
+export type PaymentStatus = 'created' | 'paid' | 'cod' | 'failed' | 'abandoned' | 'cancelled' | 'refunded' | 'partially_refunded'
 export type FulfilmentStatus = 'new' | 'packed' | 'shipped' | 'delivered'
 
 export type OrderRow = {

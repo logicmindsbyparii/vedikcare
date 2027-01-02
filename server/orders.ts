@@ -133,7 +133,7 @@ export async function runPostPayment(orderId: string, cfg: Config = loadConfig()
   const claimed = must(await db().rpc('claim_post_payment', { p_order: orderId }), 'claim_post_payment') as boolean
   if (!claimed) return 'busy'
   let order = await getOrder(orderId)
-  if (!order || order.payment_status === 'created' || order.payment_status === 'failed' || order.payment_status === 'abandoned') return 'not_paid'
+  if (!order || order.payment_status === 'created' || order.payment_status === 'failed' || order.payment_status === 'abandoned' || order.payment_status === 'cancelled') return 'not_paid'
   const inv = await getInvoice(orderId)
   if (!inv) return 'not_paid'
   try {

@@ -73,7 +73,7 @@ export async function sendDueReminders(now = new Date(), limit = 50) {
   for (const lead of due) {
     // Ordered since saving the cart (paid or cash on delivery)? Then no reminder.
     const orders = must(
-      await db().from('orders').select('id').eq('mobile', lead.mobile).in('payment_status', ['paid', 'cod', 'refunded', 'partially_refunded']).gte('created_at', lead.updated_at).limit(1),
+      await db().from('orders').select('id').eq('mobile', lead.mobile).in('payment_status', ['paid', 'cod', 'cancelled', 'refunded', 'partially_refunded']).gte('created_at', lead.updated_at).limit(1),
       'orders since cart',
     ) as { id: string }[]
     if (orders.length) {

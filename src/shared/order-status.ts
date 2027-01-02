@@ -6,8 +6,8 @@ export type OrderStatusView = {
   orderNo: string
   test: boolean
   createdAt: string
-  /** 'cod' = cash on delivery, confirmed (becomes 'paid' on delivery) */
-  paymentStatus: 'created' | 'paid' | 'cod' | 'failed' | 'abandoned' | 'refunded' | 'partially_refunded'
+  /** 'cod' = cash on delivery, confirmed (becomes 'paid' on delivery); 'cancelled' = before dispatch */
+  paymentStatus: 'created' | 'paid' | 'cod' | 'failed' | 'abandoned' | 'cancelled' | 'refunded' | 'partially_refunded'
   fulfilmentStatus: 'new' | 'packed' | 'shipped' | 'delivered'
   paidAt: string | null
   packedAt: string | null
@@ -51,7 +51,7 @@ export type OrderStatusView = {
 export type MyOrder = Pick<OrderStatusView, 'orderNo' | 'createdAt' | 'qty' | 'totalPaise' | 'fulfilmentStatus' | 'packedAt' | 'shippedAt' | 'deliveredAt' | 'courierStatus' | 'courierEtd'> & {
   /** Opens the order page: /order/:token */
   token: string
-  paymentStatus: 'paid' | 'cod' | 'refunded' | 'partially_refunded'
+  paymentStatus: 'paid' | 'cod' | 'cancelled' | 'refunded' | 'partially_refunded'
   /** The courier reported a problem (returned, cancelled, lost…): the team follows up */
   problem: boolean
 }

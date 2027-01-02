@@ -243,6 +243,18 @@ export async function placeShadowfaxOrder(o: OrderRow, cfg: ShadowfaxConfig, app
   throw new Error(`Shadowfax did not book the shipment (${res.status}): ${errorText(body)}`)
 }
 
+/**
+ * Cancel a shipment (POST /v3/clients/orders/cancel/). It can't be reactivated afterwards. Rejections can
+ * come back as HTTP 200, so only responseCode 200 counts as done. Throws with Shadowfax's reason.
+ */
+export async function cancelShadowfax(awb: string, remarks: string, opts: Opts = {}) {
+  const cfg = opts.cfg === undefined ? shadowfaxConfig() : opts.cfg
+  if (!cfg) throw new Error('Shadowfax is not connected')
+  const { res, body } = await call(cfg, '/v3/clients/orders/cancel/', { method: 'POST', body: { request_id: awbFrom(awb), cancel_remarks: remarks.slice(0, 200) } }, { fetchImpl: opts.fetchImpl, timeoutMs: 15_000 })
+  const code = (body as { responseCode?: number | string } | null)?.responseCode
+  if (!res.ok || Number(code) !== 200) throw new Error(`Shadowfax did not cancel the shipment (${res.status}): ${errorText(body)}`)
+}
+
 /** The printable label (PDF link, valid 2 days). Only before the rider has picked the box up. */
 export async function shadowfaxLabel(awb: string, opts: Opts = {}) {
   const cfg = opts.cfg === undefined ? shadowfaxConfig() : opts.cfg

@@ -58,7 +58,7 @@ function OrderView({ order: o, token }: { order: OrderStatusView; token: string 
       {o.test && (
         <p className="mx-auto mb-6 w-fit rounded-full bg-[#FBEDEA] px-4 py-1.5 text-xs font-extrabold tracking-[.12em] text-[#8A2A16]">TEST ORDER · NO REAL MONEY</p>
       )}
-      {paid ? <PaidHero order={o} token={token} /> : <UnpaidHero order={o} />}
+      {o.paymentStatus === 'cancelled' ? <CancelledHero order={o} /> : paid ? <PaidHero order={o} token={token} /> : <UnpaidHero order={o} />}
 
       <div className="order-rise mt-12 flex flex-wrap gap-6" style={d(paid ? 1.3 : 0.3)}>
         {paid && (
@@ -161,6 +161,27 @@ function PaidHero({ order: o, token }: { order: OrderStatusView; token: string }
           Continue to homepage
         </Link>
       </div>
+    </div>
+  )
+}
+
+/** Cancelled by us before dispatch. */
+function CancelledHero({ order: o }: { order: OrderStatusView }) {
+  const due = o.paymentMethod === 'cod' ? 0 : o.totalPaise - o.refundedPaise
+  return (
+    <div className="order-rise flex flex-col items-center text-center" style={d(0)}>
+      <p className="order-k">ORDER #{o.orderNo} · CANCELLED</p>
+      <h1 className="mt-2.5 font-display text-[clamp(32px,3.6vw,48px)] font-extrabold leading-[1.08]">This order was cancelled.</h1>
+      <p className="mt-3.5 max-w-[600px] text-[17px] font-medium leading-[1.6] text-body">
+        {due > 0 ? `It will not be delivered. We will refund ${formatPaise(due)} to the account you paid with.` : 'It will not be delivered, and you have nothing to pay.'} Questions?{' '}
+        <Link to={site.policies.contact} className="text-brown underline">
+          Contact us
+        </Link>{' '}
+        with your order number.
+      </p>
+      <Link to="/shop" className="mt-6 rounded-full bg-brown px-7 py-4 text-[15px] font-extrabold text-[#FFF3DA] no-underline hover:bg-cocoa-deep">
+        Go to the shop
+      </Link>
     </div>
   )
 }
@@ -303,7 +324,8 @@ function Timeline({ order: o }: { order: OrderStatusView }) {
 }
 
 function Summary({ order: o }: { order: OrderStatusView }) {
-  const paid = o.paymentStatus !== 'created' && o.paymentStatus !== 'failed' && o.paymentStatus !== 'abandoned'
+  const cancelled = o.paymentStatus === 'cancelled'
+  const paid = o.paymentStatus !== 'created' && o.paymentStatus !== 'failed' && o.paymentStatus !== 'abandoned' && !(cancelled && o.paymentMethod === 'cod')
   const mrp = o.subtotalPaise + o.discountPaise
   return (
     <section className="order-card flex-[1_1_380px]" aria-labelledby="sum-h">
@@ -353,7 +375,7 @@ function Summary({ order: o }: { order: OrderStatusView }) {
       <div className="mt-[18px] grid grid-cols-2 gap-4 text-[13px] font-medium leading-[1.6] text-body max-sm:grid-cols-1">
         <div>
           <span className="order-k mb-1 block">PAYMENT</span>
-          {o.paymentMethod === 'cod' ? (o.paymentStatus === 'cod' ? 'Cash on delivery' : 'Cash on delivery · paid') : paid ? `${METHOD[o.paymentMethod ?? ''] ?? 'Online'} via Razorpay` : 'Not completed'}
+          {o.paymentMethod === 'cod' ? (o.paymentStatus === 'cod' ? 'Cash on delivery' : cancelled ? 'Cash on delivery · cancelled' : 'Cash on delivery · paid') : paid ? `${METHOD[o.paymentMethod ?? ''] ?? 'Online'} via Razorpay` : 'Not completed'}
           {o.invoice && (
             <>
               <br />

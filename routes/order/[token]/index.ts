@@ -28,7 +28,7 @@ export async function GET(request: Request) {
     const o = must(await db().from('orders').select('*').eq('public_token', token).maybeSingle(), 'load order') as OrderRow | null
     if (!o) return json({ error: 'We couldn’t find this order.' }, { status: 404 })
 
-    const inv = o.payment_status === 'created' || o.payment_status === 'failed' || o.payment_status === 'abandoned' ? null : await getInvoice(o.id)
+    const inv = o.payment_status === 'created' || o.payment_status === 'failed' || o.payment_status === 'abandoned' || o.payment_status === 'cancelled' ? null : await getInvoice(o.id)
 
     const view: OrderStatusView = {
       orderNo: o.order_no,

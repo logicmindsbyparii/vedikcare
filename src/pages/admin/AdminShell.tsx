@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { ApiError, supabase } from '../../admin/client'
 import { assets } from '../../content/site'
 import type { AdminCtx, EmailService } from './context'
@@ -7,7 +7,7 @@ import './admin.css'
 
 /**
  * Admin layout: session guard, sidebar, test-mode strip and toast, around the admin pages
- * (/admin dashboard, /admin/orders, /admin/coupons, /admin/offers).
+ * (/admin dashboard, /admin/orders, /admin/track/:orderNo, /admin/coupons, /admin/offers).
  */
 export default function AdminShell() {
   const navigate = useNavigate()
@@ -99,10 +99,10 @@ function Sidebar({ toPack, email, whatsapp, emailService }: { toPack: number; em
   return (
     <nav aria-label="Admin" className="flex flex-col gap-1 bg-cocoa-deep px-4 py-4 lg:sticky lg:top-0 lg:h-svh lg:w-[236px] lg:flex-none lg:py-6">
       <div className="flex items-center justify-between gap-3 px-1.5 lg:pb-[22px]">
-        <span className="flex items-center gap-2">
+        <Link to="/admin" aria-label="VedikCare admin dashboard" className="flex items-center gap-2 no-underline">
           <img src={assets.logoMark} alt="" width={326} height={220} className="h-[34px] w-auto" />
           <img src={assets.wordmarkCream} alt="VedikCare" width={559} height={110} className="h-[19px] w-auto" />
-        </span>
+        </Link>
         <button type="button" onClick={() => supabase.auth.signOut()} className="adm-btn !px-3.5 !py-2 bg-[rgba(255,243,218,.1)] text-[#F3E3C8] lg:hidden">
           Sign out
         </button>
