@@ -32,7 +32,7 @@ export const privacy: LegalDoc = {
   path: site.policies.privacy,
   title: 'Privacy notice',
   description: `How ${site.brand.name} collects, uses, shares and protects your personal data, and your rights under India’s Digital Personal Data Protection Act, 2023.`,
-  updated: '19 December 2026',
+  updated: '2 January 2027',
   intro: [
     `${company.name} (“${site.brand.name}”, “we”, “us”) runs this website and sells ${site.product.name}. This notice explains, in plain words, what personal data we collect when you use the website, why, who we share it with, how long we keep it, and how you can exercise your rights under the Digital Personal Data Protection Act, 2023 (“DPDP Act”) and the rules made under it.`,
     `We collect only what we need to sell and deliver your order and to answer your questions. We do not sell your data, ${PIXEL ? 'we use advertising cookies only if you allow them' : 'we do not use advertising or tracking cookies'}, and ${WA ? 'the only marketing message we send is a WhatsApp reminder about your cart, and only if you ask for it' : 'we do not send marketing messages'}.`,
@@ -61,7 +61,7 @@ export const privacy: LegalDoc = {
         'When you sign in: your email address, to send you a one-time code and show you your own orders. There is no password.',
         'We never see or store your card, UPI or bank details: you enter them on Razorpay’s secure payment page, and Razorpay handles them under its own privacy policy.',
         ...(GUJARAT_ONLY
-          ? ['When you send us an order request on WhatsApp from outside Gujarat: your name, mobile number, email address, delivery address and how many boxes you want — only to reply to you about that request. You send this message yourself, through WhatsApp.']
+          ? ['When you ask to order from outside Gujarat (“Send request on WhatsApp” at checkout): pressing the button saves your name, mobile number, city, state, pincode and how many boxes you want, so that we can call or message you about that request. WhatsApp then opens with a message that also has your email and delivery address; we get that only if you send it. We use all of this only for your request.']
           : []),
         'When you use the contact form: your name, email address, optional mobile number and order number, and your message — only to reply to you and help with your request.',
         ...(WA
@@ -123,6 +123,7 @@ export const privacy: LegalDoc = {
           list: [
             'Paid and cash-on-delivery orders, and their invoices: 8 years from the end of the financial year, because GST and company law require us to keep these records. After that they are deleted.',
             'Orders that were never paid (payment failed or abandoned): deleted automatically after 90 days.',
+            ...(GUJARAT_ONLY ? ['Order requests from outside Gujarat: deleted automatically 90 days after your last request.'] : []),
             'Contact-form messages: until your request is resolved, and no longer than 12 months after that.',
             ...(WA ? ['Cart reminders: your WhatsApp number and cart are deleted automatically 30 days after you saved the cart.'] : []),
             ...(PIXEL ? ['Ad cookies: Meta’s cookies stay in your browser for up to 90 days, and are deleted when you tap “No thanks”. Your choice stays in your browser until you change it.'] : []),

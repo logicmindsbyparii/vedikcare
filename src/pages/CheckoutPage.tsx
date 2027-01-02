@@ -269,7 +269,17 @@ export default function CheckoutPage() {
     if (outsideGujarat) {
       // Same tab: in-app browsers (Instagram, Facebook) often block new ones. Cart and details are kept.
       const href = whatsappRequestHref({ ...form, mobile: normalizeMobile(form.mobile), qty, coupon: coupon?.code })
-      if (href) location.assign(href)
+      if (!href) return
+      // Saved for the team too, so they can call back if the message is never sent. Opening WhatsApp
+      // never waits more than a moment for it, and never depends on it.
+      const { name, mobile, pincode, city, state } = form
+      const saved = fetch('/api/orders/request', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name, mobile, pincode, city, state, qty }),
+        keepalive: true,
+      }).catch(() => undefined)
+      void Promise.race([saved, new Promise((r) => setTimeout(r, 1200))]).then(() => location.assign(href))
       return
     }
     // Live shipping: never take an order before the courier confirms this pincode.
@@ -654,7 +664,7 @@ function WhatsAppRequest() {
         Send request on WhatsApp
       </button>
       <p className="co-hint mt-3 text-center">
-        WhatsApp opens with your name, contact details, address and quantity typed in. We get them only when you press Send there. See our{' '}
+        When you press this button, we save your name, mobile number, city, state, pincode and quantity so we can call or message you about this request. WhatsApp then opens with your full details typed in, ready to send. See our{' '}
         <Link to={site.policies.privacy} className="text-brown underline">
           Privacy notice
         </Link>

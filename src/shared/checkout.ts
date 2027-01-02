@@ -48,7 +48,8 @@ const text = (min: number, max: number, label: string) =>
     .min(min, `Please enter your ${label}.`)
     .max(max, `${label[0].toUpperCase() + label.slice(1)} is too long (max ${max} characters).`)
 
-export const checkoutSchema = z
+/** Every checkout field on its own; checkoutSchema adds the GST rule across fields. */
+export const checkoutFields = z
   .object({
     email: z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address.')),
     mobile: z
@@ -71,7 +72,8 @@ export const checkoutSchema = z
     /** Pay online (Razorpay) or cash on delivery (adds the COD charge; only when COD is switched on). */
     paymentMethod: z.enum(['online', 'cod']).optional().default('online'),
   })
-  .superRefine((v, ctx) => {
+
+export const checkoutSchema = checkoutFields.superRefine((v, ctx) => {
     if (!v.wantsGst) return
     if (!isValidGstin(v.gstin)) ctx.addIssue({ code: 'custom', path: ['gstin'], message: 'Enter a valid 15-character GSTIN.' })
     if (v.businessName.length < 2) ctx.addIssue({ code: 'custom', path: ['businessName'], message: 'Please enter the registered business name.' })

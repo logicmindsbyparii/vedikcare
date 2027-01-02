@@ -26,6 +26,7 @@ This is an internal checklist, not legal advice. Have a lawyer or CA review the 
   - Paid orders and their invoices are kept 8 years, as GST and the Companies Act require.
   - Orders that were never paid are deleted automatically after 90 days. The daily cron does this (`purgeUnpaidOrders` in [routes/cron/maintenance.ts](../routes/cron/maintenance.ts)).
   - Rate-limit rows are hashed and deleted after 24 hours.
+  - Order requests from outside Gujarat (`outside_requests`: name, mobile, city, state, pincode, quantity) are deleted 90 days after the last request (`purgeOutsideRequests`, same daily cron). The team can delete one sooner in the admin.
   - Cart-reminder numbers are deleted 30 days after the cart was saved (`purgeOldLeads`, same daily cron).
 - **Security.**
   - The database has row-level security on every table and no public access.

@@ -28,6 +28,8 @@ import * as adminOrderResend from '../routes/admin/orders/[id]/resend.js'
 import * as adminOrderLabel from '../routes/admin/orders/[id]/label.js'
 import * as adminOrderShip from '../routes/admin/orders/[id]/ship.js'
 import * as adminOrderShadowfax from '../routes/admin/orders/[id]/shadowfax.js'
+import * as adminRequestsId from '../routes/admin/requests/[id].js'
+import * as adminRequests from '../routes/admin/requests/index.js'
 import * as adminShadowfaxSync from '../routes/admin/shadowfax/sync.js'
 import * as adminOrderStatus from '../routes/admin/orders/[id]/status.js'
 import * as adminOrders from '../routes/admin/orders/index.js'
@@ -43,6 +45,7 @@ import * as orderTokenInvoice from '../routes/order/[token]/invoice.js'
 import * as orderLookup from '../routes/order/lookup.js'
 import * as orderRemind from '../routes/order/remind.js'
 import * as ordersCreate from '../routes/orders/create.js'
+import * as ordersRequest from '../routes/orders/request.js'
 import * as ordersVerify from '../routes/orders/verify.js'
 import * as pincode from '../routes/pincode/[pin].js'
 import * as razorpayWebhook from '../routes/razorpay/webhook.js'
@@ -71,6 +74,8 @@ export const ROUTES: Record<string, RouteModule> = {
   'admin/orders/[id]/resend': adminOrderResend,
   'admin/orders/[id]/ship': adminOrderShip,
   'admin/orders/[id]/shadowfax': adminOrderShadowfax,
+  'admin/requests': adminRequests,
+  'admin/requests/[id]': adminRequestsId,
   'admin/shadowfax/sync': adminShadowfaxSync,
   'admin/orders/[id]/label': adminOrderLabel,
   'admin/orders/[id]/status': adminOrderStatus,
@@ -86,6 +91,7 @@ export const ROUTES: Record<string, RouteModule> = {
   'order/lookup': orderLookup,
   'order/remind': orderRemind,
   'orders/create': ordersCreate,
+  'orders/request': ordersRequest,
   'orders/verify': ordersVerify,
   'pincode/[pin]': pincode,
   'razorpay/webhook': razorpayWebhook,
