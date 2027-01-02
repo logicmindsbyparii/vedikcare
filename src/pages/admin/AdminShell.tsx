@@ -7,7 +7,7 @@ import './admin.css'
 
 /**
  * Admin layout: session guard, sidebar, test-mode strip and toast, around the admin pages
- * (/admin dashboard, /admin/orders, /admin/track/:orderNo, /admin/coupons, /admin/offers).
+ * (/admin dashboard, /admin/orders, /admin/track/:orderNo, /admin/requests, /admin/coupons, /admin/offers).
  */
 export default function AdminShell() {
   const navigate = useNavigate()
@@ -91,6 +91,7 @@ const NavIcon = ({ d }: { d: string }) => (
 const NAV = [
   { to: '/admin', end: true, label: 'Dashboard', d: 'M4 13h6V4H4zM14 20h6v-9h-6zM14 4v4h6V4zM4 20h6v-3H4z' },
   { to: '/admin/orders', end: false, label: 'Orders', d: 'M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0' },
+  { to: '/admin/requests', end: false, label: 'Outside Gujarat', d: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2' },
   { to: '/admin/coupons', end: false, label: 'Coupons', d: 'M3 9a2 2 0 0 0 0 6v3h18v-3a2 2 0 0 0 0-6V6H3zM14 6v12' },
   { to: '/admin/offers', end: false, label: 'Offers & festive', d: 'M12 3l2.6 5.6L20 9.5l-4 4.1.9 5.9L12 16.8 7.1 19.5l.9-5.9-4-4.1 5.4-.9z' },
 ]

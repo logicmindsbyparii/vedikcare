@@ -3,6 +3,7 @@ import { loadConfig } from '../../server/config.js'
 import { db, must } from '../../server/db.js'
 import { json, log } from '../../server/http.js'
 import { getInvoice, runPostPayment } from '../../server/orders.js'
+import { purgeOutsideRequests } from '../../server/outside-requests.js'
 import { autoBookDue, autoBookShadowfax, shadowfaxConfig, syncOpenShipments } from '../../server/shadowfax.js'
 import type { OrderRow } from '../../server/types.js'
 
@@ -17,6 +18,7 @@ import type { OrderRow } from '../../server/types.js'
  *  5. purge old rate-limit rows
  *  6. delete orders that were never paid, 90 days after they were placed (privacy notice, DPDP Act)
  *  7. delete WhatsApp cart reminders (numbers) 30 days after the cart was saved (privacy notice)
+ *  8. delete order requests from outside Gujarat 90 days after the customer sent them (privacy notice)
  * Vercel sends `Authorization: Bearer $CRON_SECRET`.
  */
 export async function GET(request: Request) {
@@ -85,8 +87,12 @@ export async function GET(request: Request) {
     log('cart_lead_purge_failed', { message: err instanceof Error ? err.message.slice(0, 160) : 'error' })
     return null
   })
-  log('cron_maintenance', { abandoned, retried: pending.length, purged, erased: erased ?? -1, leads: leads ?? -1, ...results, ...Object.fromEntries(Object.entries(shipped).map(([k, v]) => [`ship_${k}`, v])) })
-  return json({ abandoned, retried: pending.length, results, shipped, synced, purged, erased, leads })
+  const requests = await purgeOutsideRequests().catch((err) => {
+    log('outside_request_purge_failed', { message: err instanceof Error ? err.message.slice(0, 160) : 'error' })
+    return null
+  })
+  log('cron_maintenance', { abandoned, retried: pending.length, purged, erased: erased ?? -1, leads: leads ?? -1, requests: requests ?? -1, ...results, ...Object.fromEntries(Object.entries(shipped).map(([k, v]) => [`ship_${k}`, v])) })
+  return json({ abandoned, retried: pending.length, results, shipped, synced, purged, erased, leads, requests })
 }
 
 export const UNPAID_RETENTION_DAYS = 90
