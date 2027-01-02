@@ -44,6 +44,8 @@ export const couponInputSchema = z
     usageLimit: z.number().int().positive().nullable().default(null),
     oncePerCustomer: z.boolean().default(false),
     active: z.boolean().default(true),
+    /** Suggested at checkout; otherwise only people who know the code can use it. */
+    showOnSite: z.boolean().default(false),
   })
   .refine((v) => v.kind !== 'percent' || v.value <= 90, { path: ['value'], message: 'At most 90%' })
   .refine(dates, { path: ['endsAt'], message: 'Must be after the start' })
@@ -82,6 +84,9 @@ export type PublicOffer = {
   endsAt: string | null
   coupon: { code: string; summary: string } | null
 }
+
+/** GET /api/coupons — a coupon the admin chose to suggest at checkout. */
+export type SuggestedCoupon = { code: string; summary: string }
 
 /** Checkout reads this to pre-fill a code chosen from an offer card. */
 export const COUPON_PREFILL_KEY = 'vc-coupon'

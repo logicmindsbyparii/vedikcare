@@ -108,6 +108,8 @@ export type CouponRow = {
   ends_at: string | null
   usage_limit: number | null
   once_per_customer: boolean
+  /** Suggested to everyone at checkout */
+  show_on_site: boolean
   used_count: number
   active: boolean
   created_by: string | null
