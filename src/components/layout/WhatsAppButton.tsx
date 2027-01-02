@@ -16,7 +16,7 @@ export function WhatsAppButton() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat with us on WhatsApp"
-      className="fixed bottom-5 right-5 z-30 flex size-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_10px_28px_rgba(43,20,11,.3)] transition-transform hover:scale-110 active:scale-90 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-brown motion-reduce:transition-none print:hidden"
+      className="fixed bottom-[calc(20px+var(--buy-bar,0px))] right-5 z-30 flex size-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_10px_28px_rgba(43,20,11,.3)] transition-transform hover:scale-110 active:scale-90 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-brown motion-reduce:transition-none print:hidden"
     >
       {/* Pulsing ring so the button gets noticed; still for visitors who prefer reduced motion. */}
       <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 animate-ping rounded-full bg-[#25D366] opacity-60 [animation-duration:1.8s] motion-reduce:hidden" />
