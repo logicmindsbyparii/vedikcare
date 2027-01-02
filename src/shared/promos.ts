@@ -88,5 +88,4 @@ export type PublicOffer = {
 /** GET /api/coupons — a coupon the admin chose to suggest at checkout. */
 export type SuggestedCoupon = { code: string; summary: string }
 
-/** Checkout reads this to pre-fill a code chosen from an offer card. */
-export const COUPON_PREFILL_KEY = 'vc-coupon'
+export { COUPON_PREFILL_KEY } from './basics.js'

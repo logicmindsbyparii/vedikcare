@@ -4,21 +4,11 @@
  */
 import { z } from 'zod'
 import { MAX_QTY } from '../content/site.js'
+import { deliversTo, GUJARAT, GUJARAT_ONLY_TEXT, MOBILE_RE, normalizeMobile, PINCODE_RE } from './basics.js'
 import { STATE_NAMES, STATES } from './states.js'
 
-export const MOBILE_RE = /^[6-9]\d{9}$/
-export const PINCODE_RE = /^[1-9]\d{5}$/
+export { deliversTo, GUJARAT, GUJARAT_ONLY_TEXT, MOBILE_RE, normalizeMobile, PINCODE_RE }
 
-/**
- * Without a GSTIN the seller may only supply goods within Gujarat (inter-state supply needs GST
- * registration), so the site then delivers only there. Gujarat pincodes are 36xxxx–39xxxx; the few
- * in that range that belong to Diu, Daman and Dadra-Nagar Haveli are caught by the state.
- */
-export const GUJARAT = 'Gujarat'
-export const GUJARAT_ONLY_TEXT = 'For now we deliver only within Gujarat.'
-export function deliversTo(gujaratOnly: boolean, pincode: string, state?: string) {
-  return !gujaratOnly || (/^3[6-9]\d{4}$/.test(pincode) && (state === undefined || state === GUJARAT))
-}
 export const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/
 
 const GSTIN_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -37,9 +27,6 @@ export function isValidGstin(raw: string) {
   return GSTIN_CHARS[(36 - (sum % 36)) % 36] === g[14]
 }
 const STATE_CODES = new Set<string>(STATES.map((s) => s.code))
-
-/** Mobile: digits only, drop a leading +91 / 91 / 0. */
-export const normalizeMobile = (raw: string) => raw.replace(/\D/g, '').replace(/^(?:91|0)(?=\d{10}$)/, '')
 
 const text = (min: number, max: number, label: string) =>
   z

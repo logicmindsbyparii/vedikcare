@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { COUPON_PREFILL_KEY, type PublicOffer } from '../../shared/promos'
+import { COUPON_PREFILL_KEY } from '../../shared/basics'
+import type { PublicOffer } from '../../shared/promos'
 
 /** One request per page load, shared by the banner and the offers section. */
 let pending: Promise<PublicOffer[]> | null = null

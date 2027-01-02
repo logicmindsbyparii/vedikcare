@@ -1,12 +1,11 @@
 /**
- * "Remind me on WhatsApp" in the cart (server/cart-reminders.ts). The consent wording lives here so
+ * "Remind me on WhatsApp" in the cart (server/cart-reminders.ts). The consent wording is shared so
  * the cart shows, and the server stores as proof of consent, exactly the same words.
  */
 import { z } from 'zod'
-import { MOBILE_RE, normalizeMobile } from './checkout.js'
+import { CART_REMINDER_CONSENT, MOBILE_RE, normalizeMobile } from './basics.js'
 
-export const CART_REMINDER_CONSENT =
-  'I agree to receive one WhatsApp message from VedikCare about this cart. My number is used only for this reminder and is deleted within 30 days.'
+export { CART_REMINDER_CONSENT }
 
 export const cartReminderSchema = z.object({
   mobile: z

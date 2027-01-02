@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { site } from '../../content/site'
-import { CART_REMINDER_CONSENT } from '../../shared/cart-reminder'
-import { MOBILE_RE, normalizeMobile } from '../../shared/checkout'
+import { CART_REMINDER_CONSENT, MOBILE_RE, normalizeMobile } from '../../shared/basics'
 
 const KEY = 'vedikcare-cart-reminder'
 type Saved = { token: string; last4: string }
