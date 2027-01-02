@@ -21,6 +21,14 @@
         l.href = '/assets/product/sachet-front.webp'
         l.fetchPriority = 'high'
         document.head.appendChild(l)
+        // The shop page's own scripts, named at build time (vite.config.ts), along with the main one.
+        '__SHOP_CHUNKS__'.split(',').forEach(function (href) {
+          if (href[0] !== '/') return
+          var m = document.createElement('link')
+          m.rel = 'modulepreload'
+          m.href = href
+          document.head.appendChild(m)
+        })
       }
     </script>
     <!--SEO-->

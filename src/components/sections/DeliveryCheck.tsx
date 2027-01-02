@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { COD_ENABLED, GUJARAT_ONLY } from '../../lib/features'
-import { deliversTo } from '../../shared/checkout'
+import { deliversTo } from '../../shared/basics'
 import { etaText, LIVE_SHIPPING, PINCODE_KEY, useShippingQuote } from '../../lib/shipping'
 import { OutsideGujarat } from '../ui/OutsideGujarat'
 

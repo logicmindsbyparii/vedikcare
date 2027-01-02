@@ -107,6 +107,31 @@ function seoFromContent(): Plugin {
   }
 }
 
+/**
+ * index.html loads the shop page's scripts together with the main one on /shop (most ads open it),
+ * instead of after the main one has run. Their names change with every build, so they go in here.
+ */
+function shopChunks(): Plugin {
+  return {
+    name: 'vedikcare-shop-chunks',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { bundle }) {
+        const files = new Set<string>()
+        const add = (name: string) => {
+          const c = bundle?.[name]
+          if (c?.type !== 'chunk' || c.isEntry || files.has(name)) return
+          files.add(name)
+          c.imports.forEach(add)
+        }
+        for (const c of Object.values(bundle ?? {})) if (c.type === 'chunk' && c.facadeModuleId?.replace(/\\/g, '/').endsWith('/src/pages/ShopPage.tsx')) add(c.fileName)
+        if (bundle && !files.size) throw new Error('index.html: the shop page’s script was not found in the build')
+        return html.replace('__SHOP_CHUNKS__', [...files].map((f) => `/${f}`).join(','))
+      },
+    },
+  }
+}
+
 /** design-source/ holds prototypes, PDFs and video — fail the build if anything imports from it. */
 function guardDesignSource(): Plugin {
   return {
@@ -156,7 +181,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const supabase = supabasePublic(env)
   return {
-    plugins: [guardDesignSource(), react(), tailwindcss(), seoFromContent(), devApi()],
+    plugins: [guardDesignSource(), react(), tailwindcss(), seoFromContent(), shopChunks(), devApi()],
     define: {
       // Live Shadowfax rates: on when the server has what it needs (server/shadowfax.ts). Only this
       // yes/no reaches the browser, never the token.
