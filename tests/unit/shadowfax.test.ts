@@ -10,6 +10,7 @@ import {
   latestEvent,
   parseTracked,
   parseShadowfaxEvent,
+  placeFreshShipment,
   placeShadowfaxOrder,
   quoteShadowfax,
   resetShadowfaxCache,
@@ -247,6 +248,29 @@ describe('pulling the status from Shadowfax', () => {
     expect(latestEvent(fresh)).toBeNull()
     const delivered = parseTracked({ ...single, tracking_details: [...single.tracking_details, { created: '2026-12-11T09:00:00Z', status_id: 'delivered', status: 'Delivered' }] })!
     expect(stageFor(latestEvent(delivered)!.status)).toBe('delivered')
+  })
+})
+
+describe('an order number Shadowfax already knows', () => {
+  const server = (status: string) => {
+    const ids: string[] = []
+    const fetchImpl = (async (url: string, init: RequestInit) => {
+      if (url.includes('/track/')) return new Response(JSON.stringify({ order_details: { awb_number: 'SFOLD', status: 'x', status_display: status }, tracking_details: [] }))
+      const id = JSON.parse(String(init.body)).order_details.client_order_id as string
+      ids.push(id)
+      return new Response(JSON.stringify(id === 'VC-000042' ? { message: 'Failure', errors: 'Order already exists', COID: id, AWB: 'SFOLD' } : { message: 'Success', data: { id: 1, awb_number: 'SFNEW' } }))
+    }) as unknown as typeof fetch
+    return { ids, fetchImpl }
+  }
+  it('books a new shipment when the old one was cancelled', async () => {
+    const s = server('Cancelled By Seller')
+    expect(await placeFreshShipment(order, cfg, gst, null, s.fetchImpl)).toMatchObject({ awb: 'SFNEW' })
+    expect(s.ids).toEqual(['VC-000042', 'VC-000042-2'])
+  })
+  it('keeps a live shipment (our earlier call timed out)', async () => {
+    const s = server('Out For Pickup')
+    expect(await placeFreshShipment(order, cfg, gst, null, s.fetchImpl)).toMatchObject({ awb: 'SFOLD', replay: true })
+    expect(s.ids).toEqual(['VC-000042'])
   })
 })
 

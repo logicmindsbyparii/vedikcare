@@ -40,8 +40,9 @@ export async function applyCourierEvent(ev: CourierEvent, cfg: Config = loadConf
     // One email for the step reached (a jump from New straight to Delivered sends only "Delivered").
     await notifyStatus((await getOrder(before.id))!, stage, cfg)
   }
-  // An event about an older AWB of the same order says nothing about the current shipment.
-  const sameShipment = !before.tracking_no || !ev.awb || before.tracking_no === ev.awb
+  // Only for the shipment this order was booked with: order numbers were restarted, so an event can be
+  // about an older order's AWB.
+  const sameShipment = !!ev.awb && before.tracking_no === ev.awb
   if (result === 'updated' && courierCancelled(ev.status) && sameShipment && (await cancelFromCourier(before.id, cfg))) {
     if (cfg.adminAlertEmails.length) {
       await sendMail({ to: cfg.adminAlertEmails, ...adminCourierCancelled(before, cfg), idempotencyKey: `order-${before.id}-courier-cancelled` }).catch((err) =>

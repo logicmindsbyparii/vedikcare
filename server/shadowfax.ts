@@ -183,13 +183,13 @@ export async function quoteShadowfax(pincode: string, qty: number, opts: Opts = 
 const rupees = (paise: number) => Math.round(paise) / 100
 
 /** The "Place forward order" body for one of our orders (warehouse pickup, returns to the warehouse). */
-export function shadowfaxOrderBody(o: OrderRow, cfg: ShadowfaxConfig, app: Pick<Config, 'gst'>, inv: Pick<InvoiceRow, 'invoice_no'> | null) {
+export function shadowfaxOrderBody(o: OrderRow, cfg: ShadowfaxConfig, app: Pick<Config, 'gst'>, inv: Pick<InvoiceRow, 'invoice_no'> | null, clientOrderId = o.order_no) {
   const w = billedKg(cfg, o.qty)
   const goods = o.total_paise - o.shipping_paise - o.cod_fee_paise
   const warehouse = { name: cfg.pickup.name, contact: cfg.pickup.phone, address_line_1: cfg.pickup.address, city: cfg.pickup.city, pincode: Number(cfg.pickup.pincode) }
   return {
     order_details: {
-      client_order_id: o.order_no,
+      client_order_id: clientOrderId,
       product_value: rupees(goods),
       total_amount: rupees(o.total_paise),
       payment_mode: o.payment_method === 'cod' ? 'cod' : 'prepaid',
@@ -230,8 +230,8 @@ export function shadowfaxOrderBody(o: OrderRow, cfg: ShadowfaxConfig, app: Pick<
  * Create the shipment: Shadowfax assigns the AWB and queues the pickup in the same call.
  * A replayed order number (Shadowfax keeps them a few minutes) returns the AWB it already has.
  */
-export async function placeShadowfaxOrder(o: OrderRow, cfg: ShadowfaxConfig, app: Pick<Config, 'gst'>, inv: Pick<InvoiceRow, 'invoice_no'> | null, fetchImpl?: typeof fetch) {
-  const { res, body } = await call(cfg, '/v3/clients/orders/', { method: 'POST', body: shadowfaxOrderBody(o, cfg, app, inv) }, { fetchImpl, timeoutMs: 20_000 })
+export async function placeShadowfaxOrder(o: OrderRow, cfg: ShadowfaxConfig, app: Pick<Config, 'gst'>, inv: Pick<InvoiceRow, 'invoice_no'> | null, fetchImpl?: typeof fetch, clientOrderId = o.order_no) {
+  const { res, body } = await call(cfg, '/v3/clients/orders/', { method: 'POST', body: shadowfaxOrderBody(o, cfg, app, inv, clientOrderId) }, { fetchImpl, timeoutMs: 20_000 })
   const b = (body && typeof body === 'object' ? body : {}) as { message?: string; data?: { id?: number; awb_number?: string; promised_delivery_date?: string | null }; AWB?: string }
   if (b.message === 'Success' && str(b.data?.awb_number)) {
     const etd = Date.parse(b.data?.promised_delivery_date ?? '')
@@ -253,6 +253,22 @@ export async function cancelShadowfax(awb: string, remarks: string, opts: Opts =
   const { res, body } = await call(cfg, '/v3/clients/orders/cancel/', { method: 'POST', body: { request_id: awbFrom(awb), cancel_remarks: remarks.slice(0, 200) } }, { fetchImpl: opts.fetchImpl, timeoutMs: 15_000 })
   const code = (body as { responseCode?: number | string } | null)?.responseCode
   if (!res.ok || Number(code) !== 200) throw new Error(`Shadowfax did not cancel the shipment (${res.status}): ${errorText(body)}`)
+}
+
+/**
+ * placeShadowfaxOrder(), but never on a finished shipment. Our order numbers were restarted, so Shadowfax may
+ * already know a number from an earlier order and answer with that one's AWB. If it was cancelled or delivered,
+ * book again as VC-000012-2, -3… (webhooks still match: server/courier.ts looks for the VC number inside).
+ */
+export async function placeFreshShipment(o: OrderRow, cfg: ShadowfaxConfig, app: Pick<Config, 'gst'>, inv: Pick<InvoiceRow, 'invoice_no'> | null, fetchImpl?: typeof fetch) {
+  for (let n = 1; n <= 5; n++) {
+    const placed = await placeShadowfaxOrder(o, cfg, app, inv, fetchImpl, n === 1 ? o.order_no : `${o.order_no}-${n}`)
+    if (!('replay' in placed)) return placed
+    const status = latestEvent(await trackShadowfax(placed.awb, { cfg, fetchImpl }))?.status
+    if (!courierCancelled(status) && status !== 'DELIVERED' && !status?.startsWith('RTO')) return placed
+    log('shadowfax_old_shipment', { order_no: o.order_no, awb: placed.awb, status })
+  }
+  throw new Error(`Shadowfax already has finished shipments under ${o.order_no}. Book it in Shadowfax 360`)
 }
 
 /** The printable label (PDF link, valid 2 days). Only before the rider has picked the box up. */
@@ -303,7 +319,7 @@ export async function bookShadowfax(
   const cfg = opts.cfg === undefined ? shadowfaxConfig() : opts.cfg
   if (!cfg) return 'off'
   if (!bookable(o)) return 'not_ready'
-  const placed = await placeShadowfaxOrder(o, cfg, app, inv, opts.fetchImpl)
+  const placed = await placeFreshShipment(o, cfg, app, inv, opts.fetchImpl)
   const { awb, etd, shadowfaxId } = placed
   const url = shadowfaxTrackingUrl(awb)
   must(await db().from('orders').update({ tracking_no: awb, tracking_url: url, courier: COURIER_NAME }).eq('id', o.id).is('tracking_no', null), 'save awb')
