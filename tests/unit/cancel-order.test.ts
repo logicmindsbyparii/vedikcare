@@ -142,6 +142,8 @@ describe('cancelled in Shadowfax', () => {
     expect(await applyCourierEvent(ev(), app)).toBe('updated')
     s.order = order({ courier_status: 'CANCELLED BY SELLER', needs_review: true })
     expect(await applyCourierEvent(ev('CANCELLED BY SELLER', 'SFOLD'), app)).toBe('updated')
+    s.order = order({ tracking_no: null, courier_status: 'CANCELLED BY SELLER', needs_review: true })
+    expect(await applyCourierEvent(ev('CANCELLED BY SELLER', 'SFOLD'), app)).toBe('updated')
     s.order = order({ courier_status: 'PICKUP EXCEPTION - QC FAILED', needs_review: true })
     expect(await applyCourierEvent(ev('PICKUP EXCEPTION - QC FAILED'), app)).toBe('updated')
     expect(fns()).not.toContain('cancel_order')
