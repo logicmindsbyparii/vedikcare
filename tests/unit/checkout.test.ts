@@ -121,13 +121,10 @@ describe('pricing', () => {
       totalPaise: 671760,
     })
   })
-  it('cash on delivery adds a flat ₹100 per order; coupons never discount it', () => {
+  it('cash on delivery costs nothing extra', () => {
     const t = computeTotals(2, { status: 'set', paise: 13600 }, 20000, 'cod')
-    expect(t.codFeePaise).toBe(10000)
-    expect(t.totalPaise).toBe(447840 - 20000 + 13600 + 10000)
-    expect(computeTotals(1, { status: 'set', paise: 0 }, 0, 'cod').codFeePaise).toBe(10000)
-    expect(computeTotals(5, { status: 'set', paise: 0 }, 0, 'cod').codFeePaise).toBe(10000)
-    expect(computeTotals(2, { status: 'set', paise: 13600 }, 20000, 'online').codFeePaise).toBe(0)
+    expect(t.codFeePaise).toBe(0)
+    expect(t).toEqual(computeTotals(2, { status: 'set', paise: 13600 }, 20000, 'online'))
   })
   it('accepts the payment method, defaulting to online', () => {
     const base = { email: 'a@b.co', mobile: '9876543210', name: 'Asha', line1: 'B-204 Tower', line2: 'Vesu Road', pincode: '395007', city: 'Surat', state: 'Gujarat', qty: 1 }
@@ -135,9 +132,9 @@ describe('pricing', () => {
     expect(checkoutSchema.parse({ ...base, paymentMethod: 'cod' }).paymentMethod).toBe('cod')
     expect(checkoutSchema.safeParse({ ...base, paymentMethod: 'cheque' }).success).toBe(false)
   })
-  it('prepaid pays no delivery; COD pays only the flat ₹100', () => {
+  it('delivery is free, prepaid and COD', () => {
     expect(computeTotals(2, FREE_DELIVERY, 0, 'online').totalPaise).toBe(447840)
-    expect(computeTotals(2, FREE_DELIVERY, 0, 'cod').totalPaise).toBe(447840 + 10000)
+    expect(computeTotals(2, FREE_DELIVERY, 0, 'cod').totalPaise).toBe(447840)
     // Orders placed before free delivery still total correctly.
     expect(computeTotals(1, { status: 'set', paise: 4900 }).totalPaise).toBe(223920 + 4900)
     expect(shippingLabel({ status: 'set', paise: 4900 })).toBe('₹49.00')

@@ -22,6 +22,20 @@ describe('pincode lookup', () => {
     expect(await lookupPincode('605001', { fetchImpl })).toEqual({ status: 'found', city: 'Puducherry', state: 'Puducherry', deliverable: false })
   })
 
+  it('uses the district most offices are in, not a lone delivery office of a neighbour', async () => {
+    const fetchImpl = reply([
+      {
+        Status: 'Success',
+        PostOffice: [
+          { District: 'Mumbai', State: 'Maharashtra', DeliveryStatus: 'Non-Delivery' },
+          { District: 'Raigarh(MH)', State: 'Maharashtra', DeliveryStatus: 'Delivery' },
+          { District: 'Mumbai', State: 'Maharashtra', DeliveryStatus: 'Delivery' },
+        ],
+      },
+    ])
+    expect(await lookupPincode('400001', { fetchImpl })).toEqual({ status: 'found', city: 'Mumbai', state: 'Maharashtra', deliverable: true })
+  })
+
   it('reports not_found for unknown pincodes', async () => {
     const fetchImpl = reply([{ Status: 'Error', PostOffice: null }])
     expect(await lookupPincode('999999', { fetchImpl })).toEqual({ status: 'not_found' })

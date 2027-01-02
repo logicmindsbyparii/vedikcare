@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { assets, COD_FEE_PAISE, DISCOUNT_PERCENT, formatPaise, site } from '../content/site'
+import { assets, DISCOUNT_PERCENT, formatPaise, site } from '../content/site'
 import { AnimatedAmount } from '../components/checkout/motion'
 import { useGlide } from '../components/checkout/useGlide'
 import { Logo } from '../components/ui/Logo'
@@ -13,6 +13,7 @@ import { checkoutSchema, deliversTo, fieldErrors, GUJARAT, GUJARAT_ONLY_TEXT, no
 import { computeTotals, FREE_DELIVERY, type PaymentMethod, type Shipping } from '../shared/pricing'
 import { COUPON_PREFILL_KEY } from '../shared/promos'
 import { STATE_NAMES } from '../shared/states'
+import { getJson } from '../lib/fetchRetry'
 import { PRODUCT_SKU, useCart } from '../store/cart'
 import { useAccount } from '../store/account'
 import { useUi } from '../store/ui'
@@ -33,7 +34,7 @@ type Applied = { code: string; discountPaise: number; summary: string }
 
 /**
  * Delivery as the summary shows it: the amount counted in the total (always free), its label, the
- * delivery estimate, and the payment method (cash on delivery adds the COD charge).
+ * delivery estimate, and the payment method (cash on delivery costs the same).
  */
 type Ship = { shipping: Shipping; label: string; eta: string | null; method: PaymentMethod; /** outside Gujarat: a WhatsApp request, nothing to pay */ request: boolean }
 
@@ -89,7 +90,6 @@ const LockIcon = ({ stroke = '#2F6B2E', size = 16 }: { stroke?: string; size?: n
  */
 function PayMethods({ method, onChange, codHere, disabled }: { method: PaymentMethod; onChange: (m: PaymentMethod) => void; codHere: boolean; disabled: boolean }) {
   const { ref, box } = useGlide<HTMLDivElement>(method)
-  const codFee = formatPaise(COD_FEE_PAISE, 'never')
   return (
     <div ref={ref} role="radiogroup" aria-label="Payment method" className="relative grid gap-3">
       {box && <span aria-hidden="true" className="co-glide" style={{ transform: `translateY(${box.y}px)`, height: box.h }} />}
@@ -114,10 +114,10 @@ function PayMethods({ method, onChange, codHere, disabled }: { method: PaymentMe
           <input type="radio" name="pay" value="cod" checked={method === 'cod'} onChange={() => onChange('cod')} disabled={!codHere || disabled} className="co-radio" />
           <span className="flex-1">
             <span className="block text-[15px] font-extrabold">
-              Cash on delivery <span className="font-bold text-body">+ {codFee}</span>
+              Cash on delivery <span className="font-bold text-veg">· Free delivery</span>
             </span>
             <span className="co-hint mt-0.5 block">
-              {codHere ? `Pay the courier in cash when your order arrives · ${codFee} COD charge per order` : 'Not available for this pincode — please pay online'}
+              {codHere ? 'Pay the courier in cash when your order arrives · no extra charge' : 'Not available for this pincode — please pay online'}
             </span>
           </span>
           <span className="co-pay-ico inline-flex">
@@ -224,10 +224,9 @@ export default function CheckoutPage() {
     if (!/^[1-9]\d{5}$/.test(form.pincode)) return
     const ctrl = new AbortController()
     let cancelled = false
-    const timer = window.setTimeout(() => ctrl.abort(), 6000) // the server gives up at 4 s
     const setPin = (state: PinState) => setLookup({ pin: form.pincode, state })
-    fetch(`/api/pincode/${form.pincode}`, { signal: ctrl.signal })
-      .then((r) => r.json() as Promise<{ status: string; city?: string; state?: string; deliverable?: boolean }>)
+    // The server gives up on India Post at 4 s.
+    getJson<{ status: string; city?: string; state?: string; deliverable?: boolean }>(`/api/pincode/${form.pincode}`, { timeouts: [5000, 6000], signal: ctrl.signal })
       .then((r) => {
         if (cancelled) return
         if (r.status !== 'found' || !r.city || !r.state) {
@@ -246,12 +245,10 @@ export default function CheckoutPage() {
         setErrors((e) => ({ ...e, city: undefined, state: undefined }))
       })
       .catch(() => {
-        if (!cancelled) setPin('unavailable') // timeout or network error → manual entry
+        if (!cancelled) setPin('unavailable') // both attempts failed → manual entry
       })
-      .finally(() => clearTimeout(timer))
     return () => {
       cancelled = true
-      clearTimeout(timer)
       ctrl.abort()
     }
   }, [form.pincode])
@@ -833,9 +830,7 @@ function SummaryBody({ qty, coupon, ship }: { qty: number; coupon: Applied | nul
             valueClass="font-bold text-veg"
           />
         )}
-        {/* Cash on delivery: the "Delivery · Free" row folds away and the COD charge opens up. */}
-        <Row open={!cod || ship.label !== 'Free'} label={<>Delivery{!cod && eta}</>} value={ship.label} valueClass={`font-bold ${ship.label === 'Free' ? 'text-veg' : 'text-[#A3392B]'}`} />
-        {COD_ENABLED && <Row open={cod} label={<>Cash on delivery charge{cod && eta}</>} value={formatPaise(COD_FEE_PAISE)} />}
+        <Row label={<>Delivery{eta}</>} value={ship.label} valueClass={`font-bold ${ship.label === 'Free' ? 'text-veg' : 'text-[#A3392B]'}`} />
         <div className="co-row co-total">
           <dt className="text-lg font-extrabold text-ink">
             <span className="co-in">
@@ -861,10 +856,10 @@ function SummaryBody({ qty, coupon, ship }: { qty: number; coupon: Applied | nul
   )
 }
 
-/** One summary line; `open={false}` folds it away (checkout.css .co-row) and hides it from assistive tech. */
-function Row({ label, value, valueClass = '', open = true }: { label: ReactNode; value: ReactNode; valueClass?: string; open?: boolean }) {
+/** One summary line (checkout.css .co-row). */
+function Row({ label, value, valueClass = '' }: { label: ReactNode; value: ReactNode; valueClass?: string }) {
   return (
-    <div className="co-row" data-open={open} inert={!open}>
+    <div className="co-row" data-open="true">
       <dt>
         <span className="co-in">{label}</span>
       </dt>

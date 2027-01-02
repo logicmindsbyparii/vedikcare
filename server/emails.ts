@@ -110,7 +110,7 @@ ${[
   ['Phone', `+91 ${o.mobile}`],
   ['Email', o.email],
   ['Ship to', `${o.line1}, ${o.line2}, ${o.city}, ${o.state} ${o.pincode}`],
-  ['Payment', cod ? `Cash on delivery · collect ${rs(o.total_paise)} (incl. ${rs(o.cod_fee_paise)} COD charge)` : `${o.payment_method ?? 'Razorpay'} · ${o.razorpay_payment_id ?? '—'}`],
+  ['Payment', cod ? `Cash on delivery · collect ${rs(o.total_paise)}${o.cod_fee_paise > 0 ? ` (incl. ${rs(o.cod_fee_paise)} COD charge)` : ''}` : `${o.payment_method ?? 'Razorpay'} · ${o.razorpay_payment_id ?? '—'}`],
   ['Invoice', inv?.invoice_no ?? '—'],
 ]
   .map(([k, v]) => `<tr><td valign="top" style="padding:8px 16px;font:700 13px ${FONT};color:${C.muted};white-space:nowrap;">${esc(k)}</td><td style="padding:8px 16px;font:500 14px ${FONT};color:${C.ink};">${esc(v)}</td></tr>`)

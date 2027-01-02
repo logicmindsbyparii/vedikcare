@@ -6,8 +6,8 @@
 import { COD_FEE_PAISE, formatPaise, MRP_PAISE, PRICE_PAISE } from '../content/site.js'
 
 /**
- * Delivery is free on every order (decided 13 Dec 2026): prepaid orders pay nothing for it, and
- * cash-on-delivery orders pay only the flat COD charge (COD_FEE_PAISE). The courier's live rate
+ * Delivery is free on every order (decided 13 Dec 2026): prepaid and cash on
+ * delivery alike (COD_FEE_PAISE is 0 since 2 Jan 2027). The courier's live rate
  * (server/shadowfax.ts) still decides whether we deliver to a pincode, the delivery date and
  * whether cash on delivery is offered there, but it is never added to the price.
  *
@@ -44,8 +44,7 @@ export type PaymentMethod = 'online' | 'cod'
 
 /**
  * `couponDiscount` comes from couponDiscountPaise() (src/shared/coupons.ts), decided on the server.
- * Cash on delivery adds the flat COD charge (once per order, whatever the qty); coupons never
- * discount it (they apply to the subtotal).
+ * Cash on delivery adds COD_FEE_PAISE per order (0 since 2 Jan 2027).
  */
 export function computeTotals(qty: number, shipping: Shipping, couponDiscount = 0, method: PaymentMethod = 'online'): Totals {
   if (!Number.isInteger(qty) || qty < 1) throw new Error('qty must be a positive integer')

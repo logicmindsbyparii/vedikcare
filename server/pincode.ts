@@ -31,9 +31,12 @@ export async function lookupPincode(
   }
   const offices = body?.[0]?.Status === 'Success' ? (body[0].PostOffice ?? []) : []
   if (!offices.length) return { status: 'not_found' }
-  // Prefer a delivery office; its District is what people use as their city.
+  // The District is what people use as their city. One pincode can hold an office of a neighbouring
+  // district (400001 Mumbai lists Elephanta Caves, Raigarh), so take the district most offices are in;
+  // on a tie, a delivery office's.
   const delivery = offices.filter((o) => o.DeliveryStatus === 'Delivery')
-  const best = delivery[0] ?? offices[0]
+  const count = (o: PostOffice) => offices.filter((x) => x.District === o.District).length
+  const best = [...delivery, ...offices].reduce((a, b) => (count(b) > count(a) ? b : a))
   const state = best.State ? normalizeState(best.State) : undefined
   const city = (best.District || best.Block || '').trim()
   if (!state || !city) return { status: 'not_found' }
