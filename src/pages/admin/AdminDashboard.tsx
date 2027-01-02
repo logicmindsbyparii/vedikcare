@@ -274,7 +274,7 @@ function Attention({ data }: { data: DashboardData | null }) {
   if (!data) return null
   const a = data.attention
   const items = [
-    a.needsReview > 0 && { key: 'review', text: `${a.needsReview} ${a.needsReview === 1 ? 'order needs' : 'orders need'} review — payment didn’t match`, to: '/admin/orders', tone: 'serious' as const },
+    a.needsReview > 0 && { key: 'review', text: `${a.needsReview} ${a.needsReview === 1 ? 'order needs' : 'orders need'} review: payment or delivery problem`, to: '/admin/orders', tone: 'serious' as const },
     a.toPack > 0 && { key: 'pack', text: `${a.toPack} paid ${a.toPack === 1 ? 'order' : 'orders'} to pack`, to: '/admin/orders', tone: 'warning' as const },
     a.inTransit > 0 && { key: 'transit', text: `${a.inTransit} in transit`, to: '/admin/orders', tone: 'info' as const },
   ].filter(Boolean) as { key: string; text: string; to: string; tone: 'serious' | 'warning' | 'info' }[]

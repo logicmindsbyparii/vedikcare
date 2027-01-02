@@ -2,15 +2,17 @@
  * Apply one courier tracking event (Shadowfax's webhook, or our own booking) to our order: record the courier status, move the order
  * forward (Packed → Shipped → Delivered) and email the customer, or alert the admin on a problem.
  */
+import { cancelFromCourier } from './cancel-order.js'
 import { loadConfig, type Config } from './config.js'
-import { findOrderForEvent, stageFor, type CourierEvent } from './courier.js'
+import { courierCancelled, findOrderForEvent, stageFor, type CourierEvent } from './courier.js'
 import { db, must } from './db.js'
-import { adminCourierProblem } from './emails.js'
+import { adminCourierCancelled, adminCourierProblem } from './emails.js'
 import { log } from './http.js'
 import { sendMail } from './mail.js'
 import { getOrder, notifyStatus } from './orders.js'
 
-export type ApplyResult = 'advanced' | 'updated' | 'stale' | 'not_paid' | 'not_found' | 'unknown_order'
+/** 'cancelled': the shipment was cancelled at the courier, so the order was cancelled here. */
+export type ApplyResult = 'advanced' | 'updated' | 'cancelled' | 'stale' | 'not_paid' | 'not_found' | 'unknown_order'
 
 export async function applyCourierEvent(ev: CourierEvent, cfg: Config = loadConfig()): Promise<ApplyResult> {
   const before = await findOrderForEvent(ev)
@@ -31,12 +33,22 @@ export async function applyCourierEvent(ev: CourierEvent, cfg: Config = loadConf
       p_etd: ev.etd,
     }),
     'courier_update',
-  ) as Exclude<ApplyResult, 'unknown_order'>
+  ) as Exclude<ApplyResult, 'unknown_order' | 'cancelled'>
   log('courier_event', { order_no: before.order_no, status: ev.status, result })
 
   if (result === 'advanced' && stage && stage !== 'problem') {
     // One email for the step reached (a jump from New straight to Delivered sends only "Delivered").
     await notifyStatus((await getOrder(before.id))!, stage, cfg)
+  }
+  // An event about an older AWB of the same order says nothing about the current shipment.
+  const sameShipment = !before.tracking_no || !ev.awb || before.tracking_no === ev.awb
+  if (result === 'updated' && courierCancelled(ev.status) && sameShipment && (await cancelFromCourier(before.id, cfg))) {
+    if (cfg.adminAlertEmails.length) {
+      await sendMail({ to: cfg.adminAlertEmails, ...adminCourierCancelled(before, cfg), idempotencyKey: `order-${before.id}-courier-cancelled` }).catch((err) =>
+        log('courier_cancelled_email_failed', { order_no: before.order_no, message: err instanceof Error ? err.message.slice(0, 160) : 'error' }),
+      )
+    }
+    return 'cancelled'
   }
   if (result === 'updated' && stage === 'problem' && before.courier_status !== ev.status) {
     if (!before.needs_review) {

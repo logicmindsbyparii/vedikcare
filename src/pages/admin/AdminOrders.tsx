@@ -243,14 +243,34 @@ export default function AdminOrders() {
 
   /** Pull the latest status of every open Shadowfax shipment (also done by the daily cron). */
   const [syncing, setSyncing] = useState(false)
+  // Quietly when the page opens and every 5 minutes: a shipment cancelled or delivered in Shadowfax shows
+  // here without anyone pressing the button. Errors stay silent; the button reports them.
+  const reloadList = useRef(load)
+  useEffect(() => {
+    reloadList.current = load
+  })
+  useEffect(() => {
+    if (!LIVE_SHIPPING) return
+    const quiet = async () => {
+      if (document.visibilityState !== 'visible') return
+      const r = await adminJson<{ updated: number }>('/api/admin/shadowfax/sync', { method: 'POST' }).catch(() => null)
+      if (r?.updated) await reloadList.current()
+    }
+    const first = window.setTimeout(quiet, 0)
+    const t = window.setInterval(quiet, 5 * 60_000)
+    return () => {
+      clearTimeout(first)
+      clearInterval(t)
+    }
+  }, [])
   const syncShadowfax = async () => {
     setSyncing(true)
     try {
-      const r = await adminJson<{ checked: number; updated: number; missing: number }>('/api/admin/shadowfax/sync', { method: 'POST' })
+      const r = await adminJson<{ checked: number; updated: number; cancelled: number; missing: number }>('/api/admin/shadowfax/sync', { method: 'POST' })
       notify(
         r.checked === 0
           ? 'No open Shadowfax shipments to check.'
-          : `Checked ${r.checked} shipment${r.checked === 1 ? '' : 's'} with Shadowfax${r.missing ? ` (${r.missing} not found there)` : ''}.`,
+          : `Checked ${r.checked} shipment${r.checked === 1 ? '' : 's'} with Shadowfax${r.missing ? ` (${r.missing} not found there)` : ''}${r.cancelled ? `: ${r.cancelled} cancelled there, now cancelled here too` : ''}.`,
       )
       await load()
     } catch (err) {
@@ -356,7 +376,7 @@ export default function AdminOrders() {
 
         {!!s?.needsReview && (
           <div role="status" className="rounded-[16px] border border-[#E2A93B] bg-[#FFF4DA] px-4 py-3 text-[13.5px] font-semibold text-[#6B4A06]">
-            {s.needsReview} {s.needsReview === 1 ? 'order needs' : 'orders need'} review — a payment didn’t match its order. Check it in the Razorpay dashboard before fulfilling.
+            {s.needsReview} {s.needsReview === 1 ? 'order needs' : 'orders need'} review: a payment or delivery problem. Open the orders marked “Review” to see why.
           </div>
         )}
 
@@ -507,6 +527,7 @@ export default function AdminOrders() {
         <OrderPanel
           key={selected}
           id={selected}
+          preview={list?.rows.find((r) => r.id === selected || r.order_no === selected) ?? null}
           whatsapp={list?.whatsappEnabled ?? false}
           onClose={() => select(null)}
           onChanged={(msg) => {
@@ -677,7 +698,7 @@ async function openShippingLabel(orderId: string, orderNo: string) {
 }
 
 // ── Order detail panel ───────────────────────────────────────────────────────
-function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id: string; whatsapp: boolean; onClose: () => void; onChanged: (m: string) => void; onError: (m: string) => void; notify: (m: string) => void }) {
+function OrderPanel({ id, preview, whatsapp, onClose, onChanged, onError, notify }: { id: string; preview: Row | null; whatsapp: boolean; onClose: () => void; onChanged: (m: string) => void; onError: (m: string) => void; notify: (m: string) => void }) {
   const [d, setD] = useState<Detail | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [courier, setCourier] = useState('')
@@ -686,14 +707,21 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
   const closeRef = useRef<HTMLButtonElement>(null)
   const ids = { courier: useId(), tracking: useId(), trackingUrl: useId() }
 
+  // The parent passes new functions on every render (each list refresh): keep them out of the effects'
+  // dependencies, or the order is fetched again every time.
+  const parent = useRef({ onClose, onError })
+  useEffect(() => {
+    parent.current = { onClose, onError }
+  })
+
   const reload = useCallback(async () => {
     try {
       setD(await adminJson<Detail>(`/api/admin/orders/${encodeURIComponent(id)}`))
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Could not load order')
-      onClose()
+      parent.current.onError(err instanceof Error ? err.message : 'Could not load order')
+      parent.current.onClose()
     }
-  }, [id, onClose, onError])
+  }, [id])
 
   useEffect(() => {
     const t = window.setTimeout(reload, 0)
@@ -702,10 +730,10 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
 
   useEffect(() => {
     closeRef.current?.focus({ preventScroll: true })
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && parent.current.onClose()
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [])
 
   const act = async (label: string, fn: () => Promise<unknown>, done: string) => {
     setBusy(label)
@@ -760,7 +788,9 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
   }
 
   const o = d?.order
-  const st = o ? statusOf(o) : null
+  /** What the table already knows, shown while the rest loads. */
+  const head = o ?? preview
+  const st = head ? statusOf(head) : null
   // The latest courier-booking step; a failure shows until a booking succeeds.
   const lastShip = d?.events.find((e) => e.type === 'shadowfax_booked' || e.type === 'shadowfax_book_failed')
   const shipError = o?.fulfilment_status === 'new' && lastShip?.type === 'shadowfax_book_failed' ? String(lastShip.detail.message ?? '') : null
@@ -799,11 +829,11 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
         <div className="flex items-start justify-between gap-2.5">
           <div>
             <div className="adm-k">ORDER</div>
-            <h2 className="mt-1 text-[22px] font-extrabold">{o?.order_no ?? '…'}</h2>
-            {o && <div className="mt-0.5 text-[12.5px] font-medium text-muted">{fmtDate(o.created_at)}</div>}
+            <h2 className="mt-1 text-[22px] font-extrabold">{head?.order_no ?? '…'}</h2>
+            {head && <div className="mt-0.5 text-[12.5px] font-medium text-muted">{fmtDate(head.created_at)}</div>}
           </div>
           <div className="flex items-center gap-2">
-            {o && st && (shippable(o) ? <Pill style={st.style}>{st.label}</Pill> : <Pill style={PAY[o.payment_status].style}>{PAY[o.payment_status].label}</Pill>)}
+            {head && st && (shippable(head) ? <Pill style={st.style}>{st.label}</Pill> : <Pill style={PAY[head.payment_status].style}>{PAY[head.payment_status].label}</Pill>)}
             <button ref={closeRef} type="button" onClick={onClose} aria-label="Close order details" className="flex size-9 cursor-pointer items-center justify-center rounded-full border-0 bg-[#EADCC8]">
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4A2416" strokeWidth="2.4" strokeLinecap="round">
                 <path d="M6 6l12 12M18 6L6 18" />
@@ -813,7 +843,24 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
         </div>
 
         {!d || !o ? (
-          <p className="text-sm text-muted">Loading…</p>
+          <>
+            {preview && (
+              <div className="adm-card text-[13.5px] font-medium leading-[1.65] text-body">
+                <strong className="text-ink">{preview.name}</strong> · {preview.city}, {preview.state}
+                <br />
+                {preview.qty} {preview.qty === 1 ? 'box' : 'boxes'} · <strong className="text-ink">{formatPaise(preview.total_paise)}</strong> · {PAY[preview.payment_status].label}
+                {preview.tracking_no && (
+                  <>
+                    <br />
+                    {preview.courier} · AWB {preview.tracking_no}
+                  </>
+                )}
+              </div>
+            )}
+            <p role="status" className="m-0 text-sm text-muted">
+              Loading details…
+            </p>
+          </>
         ) : (
           <>
             <div className="adm-card flex flex-col gap-2.5">
@@ -979,8 +1026,9 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
                       key={o.tracking_no}
                       orderId={o.id}
                       onSynced={(result) => {
+                        if (result === 'cancelled') onChanged(`${o.order_no} was cancelled in Shadowfax, so it is cancelled here too`)
                         if (result === 'advanced') onChanged(`${o.order_no} updated from Shadowfax`)
-                        if (result === 'advanced' || result === 'updated') reload()
+                        if (result === 'advanced' || result === 'updated' || result === 'cancelled') void reload()
                       }}
                     />
                   )}

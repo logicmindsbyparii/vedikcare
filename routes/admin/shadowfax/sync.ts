@@ -6,7 +6,7 @@ import { shadowfaxConfig, syncOpenShipments } from '../../../server/shadowfax.js
 /**
  * POST /api/admin/shadowfax/sync — pull the latest status of every open Shadowfax shipment and update
  * the orders (the daily cron does the same).
- *   200 { checked, updated, missing } · 409 Shadowfax not connected · 502 Shadowfax's reason
+ *   200 { checked, updated, cancelled, missing } · 409 Shadowfax not connected · 502 Shadowfax's reason
  */
 export async function POST(request: Request) {
   const admin = await requireAdmin(request)

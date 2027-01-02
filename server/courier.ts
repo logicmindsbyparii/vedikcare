@@ -51,6 +51,9 @@ export function stageFor(status: string): Stage | null {
   return null
 }
 
+/** The shipment itself was cancelled ("CANCELED", "CANCELLED BY SELLER"…): nobody will collect or deliver the box. */
+export const courierCancelled = (status: string | null | undefined) => /^CANCEL+ED\b/i.test(status ?? '')
+
 /** Find the order an event is about: by the AWB, then by our order number. */
 export async function findOrderForEvent(ev: Pick<CourierEvent, 'awb' | 'channelOrderId'>): Promise<OrderRow | null> {
   const one = async (col: string, val: string) => must(await db().from('orders').select('*').eq(col, val).limit(1).maybeSingle(), 'find order') as OrderRow | null

@@ -4,7 +4,7 @@
  * site never says "cancelled" while a rider is still coming.
  */
 import { loadConfig, type Config } from './config.js'
-import { shippable, stageFor } from './courier.js'
+import { courierCancelled, shippable, stageFor } from './courier.js'
 import { db, must } from './db.js'
 import { orderCancelled } from './emails.js'
 import { log } from './http.js'
@@ -57,6 +57,24 @@ export async function cancelOrder(id: string, input: CancelInput, cfg: Config = 
   return { status: 'cancelled', courier, emailed: await tellCustomer(order, cfg) }
 }
 
+/**
+ * The shipment was cancelled at Shadowfax (by the shop in Shadowfax 360, or by Shadowfax): cancel the order
+ * here too, so it doesn't stay Packed for a rider who never comes, and tell the customer. Only before
+ * dispatch; a parcel already on its way is flagged for review instead. false: the order was left as it is.
+ */
+export async function cancelFromCourier(id: string, cfg: Config): Promise<boolean> {
+  const order = await getOrder(id)
+  if (!order || !cancellable(order) || !courierCancelled(order.courier_status)) return false
+  const result = must(
+    await db().rpc('cancel_order', { p_order: id, p_tracking: order.tracking_no, p_reason: 'Cancelled in Shadowfax', p_actor: null, p_detail: { courier: 'cancelled_there', status: order.courier_status } }),
+    'cancel_order',
+  ) as string
+  log('order_cancel', { order_no: order.order_no, result, courier: 'cancelled_there' })
+  if (result !== 'cancelled') return result === 'already'
+  await tellCustomer(order, cfg)
+  return true
+}
+
 /** Stop the shipment at Shadowfax, unless the rider already has the box. */
 async function cancelShipment(order: OrderRow, reason: string, cfg: Config): Promise<'cancelled' | CancelResult> {
   const awb = order.tracking_no!
@@ -65,7 +83,7 @@ async function cancelShipment(order: OrderRow, reason: string, cfg: Config): Pro
   // Ask where the box is first: our own status can be behind (a missed webhook).
   const tracked = await trackShadowfax(awb).catch(() => null)
   const now = tracked ? latestEvent(tracked) : null
-  if (now?.status === 'CANCELED') return 'cancelled'
+  if (courierCancelled(now?.status)) return 'cancelled'
   const stage = now ? stageFor(now.status) : null
   if (tracked && (stage === 'shipped' || stage === 'delivered')) {
     await syncTracked(tracked, cfg)
