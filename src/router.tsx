@@ -15,6 +15,7 @@ const ContactPage = lazy(() => import('./pages/ContactPage'))
 const AdminShell = lazy(() => import('./pages/admin/AdminShell'))
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
 const AdminOrders = lazy(() => import('./pages/admin/AdminOrders'))
+const AdminTrack = lazy(() => import('./pages/admin/AdminTrack'))
 const AdminCoupons = lazy(() => import('./pages/admin/AdminCoupons'))
 const AdminOffers = lazy(() => import('./pages/admin/AdminOffers'))
 const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'))
@@ -81,6 +82,7 @@ export function AppRouter() {
           <Route path="/admin" element={lazyEl(<AdminShell />)}>
             <Route index element={<AdminIndex />} />
             <Route path="orders" element={lazyEl(<AdminOrders />)} />
+            <Route path="track/:orderNo" element={lazyEl(<AdminTrack />)} />
             <Route path="coupons" element={lazyEl(<AdminCoupons />)} />
             <Route path="offers" element={lazyEl(<AdminOffers />)} />
           </Route>

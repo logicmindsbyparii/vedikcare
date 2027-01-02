@@ -809,9 +809,9 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
         ) : (
           <>
             <div className="adm-card flex flex-col gap-2.5">
-              <div className="adm-k">CUSTOMER’S ORDER PAGE</div>
+              <div className="adm-k">TRACKING</div>
               <TrackButtons token={o.public_token} orderNo={o.order_no} notify={notify} />
-              <p className="m-0 text-[11.5px] font-medium text-muted">Opens exactly what the customer sees: status, tracking and invoice. Share the link on WhatsApp or email.</p>
+              <p className="m-0 text-[11.5px] font-medium text-muted">“Copy customer link” is the customer’s own order page: status, tracking and invoice. Share it on WhatsApp or email.</p>
             </div>
             {o.needs_review && (
               <div role="alert" className="rounded-[14px] border border-[#E2A93B] bg-[#FFF4DA] p-3.5 text-[13px] font-semibold leading-[1.5] text-[#6B4A06]">

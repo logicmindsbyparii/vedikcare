@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { Link } from 'react-router'
 
 /** Page frame: test strip, heading, optional actions, then the page. */
 export function AdminPage({ title, sub, actions, children }: { title: string; sub?: ReactNode; actions?: ReactNode; children: ReactNode }) {
@@ -70,31 +71,38 @@ export function Check({ checked, onChange, children }: { checked: boolean; onCha
   )
 }
 
-/** Opens the customer's order page (what they see) in a new tab, or copies its link. */
+/** Opens the admin's tracking page for an order; `compact` (tables) leaves out the customer's link. */
 export function TrackButtons({ token, orderNo, notify, compact = false }: { token: string; orderNo: string; notify: (m: string) => void; compact?: boolean }) {
-  const url = `${window.location.origin}/order/${token}`
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url)
-      notify(`Tracking link for ${orderNo} copied`)
-    } catch {
-      notify('Couldn’t copy — open the page and copy the address')
-    }
-  }
-  const cls = compact ? '!px-3 !py-1.5 !text-[12px]' : '!px-3.5 !py-2.5'
   return (
     <span className="inline-flex flex-wrap gap-2">
-      <a href={url} target="_blank" rel="noopener" className={`adm-btn adm-btn-primary inline-flex items-center gap-1.5 no-underline ${cls}`} aria-label={`Track order ${orderNo} (opens the customer’s order page)`}>
+      <Link
+        to={`/admin/track/${orderNo}`}
+        className={`adm-btn adm-btn-primary inline-flex items-center gap-1.5 no-underline ${compact ? '!px-3 !py-1.5 !text-[12px]' : '!px-3.5 !py-2.5'}`}
+        aria-label={`Track order ${orderNo}`}
+      >
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />
         </svg>
         Track order
-      </a>
-      {!compact && (
-        <button type="button" onClick={copy} className={`adm-btn adm-btn-outline ${cls}`}>
-          Copy link
-        </button>
-      )}
+      </Link>
+      {!compact && <CopyTrackLink token={token} orderNo={orderNo} notify={notify} />}
     </span>
+  )
+}
+
+/** Copies the link to the customer's own order page (/order/:token), to share with them. */
+export function CopyTrackLink({ token, orderNo, notify }: { token: string; orderNo: string; notify: (m: string) => void }) {
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/order/${token}`)
+      notify(`Customer link for ${orderNo} copied`)
+    } catch {
+      notify('Couldn’t copy the link. Please try again.')
+    }
+  }
+  return (
+    <button type="button" onClick={copy} className="adm-btn adm-btn-outline !px-3.5 !py-2.5">
+      Copy customer link
+    </button>
   )
 }

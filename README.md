@@ -100,7 +100,7 @@ Forgotten password: "Forgot password?" on `/admin/login` emails a reset link.
 | Page | What it does |
 |---|---|
 | `/admin` — Dashboard | Net revenue (hero), paid orders, average order, boxes, checkout conversion, customers, coupon discounts, refunds, abandoned — each vs the previous period; revenue by day (IST); fulfilment pipeline; payment methods; top states; coupons used; recent orders. 7 / 30 / 90 days. Data: `GET /api/admin/dashboard` (`server/admin-dashboard.ts`, maths unit-tested). |
-| `/admin/orders` | The orders table + detail panel. **Track order** opens the customer's own order page (`/order/<token>`) in a new tab; **Copy link** copies it to share on WhatsApp/email. Old `/admin?order=…` links redirect here. |
+| `/admin/orders` | The orders table + detail panel. **Track order** opens the admin tracking page (`/admin/track/<order no>`); **Copy customer link** copies the customer's own order page (`/order/<token>`) to share on WhatsApp/email. Old `/admin?order=…` links redirect here. |
 | `/admin/coupons` | Create / edit / turn off / delete coupon codes (percent with optional cap, or flat ₹; minimum order, start/end, total uses, once per customer). A coupon already on an order is turned off instead of deleted. |
 | `/admin/offers` | Offers and festive offers (Diwali, Holi, Raksha Bandhan, Navratri, Christmas, New Year themes) shown on the homepage, with a live preview; optional top banner. |
 
