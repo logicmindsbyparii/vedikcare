@@ -1,5 +1,4 @@
 import { useId, useState, type FormEvent } from 'react'
-import { COD_FEE_PAISE, formatPaise } from '../../content/site'
 import { COD_ENABLED, GUJARAT_ONLY } from '../../lib/features'
 import { deliversTo } from '../../shared/checkout'
 import { etaText, LIVE_SHIPPING, PINCODE_KEY, useShippingQuote } from '../../lib/shipping'
@@ -15,7 +14,7 @@ function remembered() {
 
 /**
  * "Check delivery": does Shadowfax deliver to this pincode, by when, and does it take cash on
- * delivery there. Delivery is free (prepaid); COD adds the flat COD charge. Renders nothing
+ * delivery there. Delivery is free, cash on delivery too. Renders nothing
  * while live shipping is off.
  */
 export function DeliveryCheck({ qty }: { qty: number }) {
@@ -76,17 +75,11 @@ export function DeliveryCheck({ qty }: { qty: number }) {
             ✓ Delivers to {pincode}
             {eta ? ` · ${eta}` : ''}
             <span className="block text-body">
-              Delivery: <strong className="text-ink">Free</strong>{COD_ENABLED && ' when you pay online'}
+              Delivery: <strong className="text-ink">Free</strong>
             </span>
             {COD_ENABLED && (
               <span className="block text-body">
-                {quote.cod ? (
-                  <>
-                    Cash on delivery available: <strong className="text-ink">+ {formatPaise(COD_FEE_PAISE, 'never')}</strong> per order
-                  </>
-                ) : (
-                  'Prepaid only for this pincode — no cash on delivery'
-                )}
+                {quote.cod ? 'Cash on delivery available at no extra charge' : 'Prepaid only for this pincode — no cash on delivery'}
               </span>
             )}
           </span>

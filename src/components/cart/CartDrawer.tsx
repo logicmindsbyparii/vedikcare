@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
-import { assets, COD_FEE_PAISE, DISCOUNT_PERCENT, formatPaise, MAX_QTY, PRICE_PAISE, site } from '../../content/site'
+import { assets, DISCOUNT_PERCENT, formatPaise, MAX_QTY, PRICE_PAISE, site } from '../../content/site'
 import { COD_ENABLED, WHATSAPP_ENABLED } from '../../lib/features'
 import { lockScroll } from '../../lib/lockScroll'
 import { computeTotals, FREE_DELIVERY } from '../../shared/pricing'
@@ -170,7 +170,7 @@ export default function CartDrawer() {
               </Link>
               <p className="mt-3 text-center text-xs font-medium text-muted">
                 {COD_ENABLED
-                  ? `Free delivery · pay online via Razorpay, or cash on delivery for ${formatPaise(COD_FEE_PAISE, 'never')} extra`
+                  ? 'Free delivery · pay online via Razorpay, or cash on delivery'
                   : 'Free delivery · prepaid only · UPI, cards, netbanking & wallets via Razorpay'}
               </p>
             </div>

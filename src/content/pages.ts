@@ -7,10 +7,9 @@
  * TODO (client): support hours for Contact.
  */
 import { COD_ENABLED } from '../lib/features.js'
-import { COD_FEE_PAISE, formatPaise, SACHETS_PER_BOX, site } from './site.js'
+import { SACHETS_PER_BOX, site } from './site.js'
 
 const { product, company } = site
-const codFee = formatPaise(COD_FEE_PAISE, 'never')
 
 export const pages = {
   about: {
@@ -197,7 +196,7 @@ export const pages = {
         {
           title: 'Secure checkout',
           text: COD_ENABLED
-            ? `Pay online with UPI, cards or netbanking through Razorpay and delivery is free — we never see or store your card details. Or pay cash on delivery for ${codFee} extra per order.`
+            ? 'Pay online with UPI, cards or netbanking through Razorpay — we never see or store your card details. Or pay cash on delivery. Delivery is free either way.'
             : 'Pay with UPI, cards or netbanking through Razorpay, and delivery is free. We never see or store your card details.',
         },
         {
@@ -248,14 +247,14 @@ export const pages = {
         {
           q: 'What does delivery cost?',
           a: COD_ENABLED
-            ? `Nothing when you pay online — delivery is free on every prepaid order. For cash on delivery there is a flat ${codFee} charge per order. Enter your pincode on the Shop page or at checkout to check that we deliver to you.`
+            ? 'Nothing — delivery is free on every order, and cash on delivery costs nothing extra. Enter your pincode on the Shop page or at checkout to check that we deliver to you.'
             : 'Nothing — delivery is free on every order. Enter your pincode on the Shop page or at checkout to check that we deliver to you.',
         },
         ...(COD_ENABLED
           ? [
               {
                 q: 'Can I pay cash on delivery?',
-                a: `Yes, where our courier collects cash. Choose “Cash on delivery” at checkout: a flat ${codFee} charge is added to the order (not per box), and you pay the full amount to the courier when your order arrives.`,
+                a: 'Yes, where our courier collects cash, at no extra charge. Choose “Cash on delivery” at checkout and pay the courier when your order arrives.',
               },
             ]
           : []),

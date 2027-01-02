@@ -13,7 +13,7 @@
  * TODO (client): review with their advisor; add the grievance officer's phone once supplied.
  */
 import { COD_ENABLED, GUJARAT_ONLY, META_PIXEL_ID, WHATSAPP_ENABLED } from '../lib/features.js'
-import { COD_FEE_PAISE, formatPaise, site } from './site.js'
+import { site } from './site.js'
 
 export type LegalBlock = string | { list: string[] }
 export type LegalSection = { id: string; heading: string; body: LegalBlock[] }
@@ -195,7 +195,7 @@ export const shipping: LegalDoc = {
   path: site.policies.shipping,
   title: 'Shipping policy',
   description: `Where ${site.brand.name} delivers, what delivery costs, how long it takes and how to track your order.`,
-  updated: '19 December 2026',
+  updated: '2 January 2027',
   intro: [
     `${site.brand.name} orders are packed by ${company.name} in Surat, Gujarat, and delivered by our courier partner, Shadowfax.`,
   ],
@@ -211,7 +211,7 @@ export const shipping: LegalDoc = {
       id: 'charges',
       heading: '2. Delivery charges',
       body: [
-        `Delivery is free on every order you pay for online.${COD_ENABLED ? ` For cash on delivery, a flat charge of ${formatPaise(COD_FEE_PAISE, 'never')} per order (not per box) is added and shown at checkout before you place the order.` : ''} The total shown at checkout is what you pay — there are no hidden charges at the door.`,
+        `Delivery is free on every order.${COD_ENABLED ? ' Cash on delivery costs nothing extra.' : ''} The total shown at checkout is what you pay — there are no hidden charges at the door.`,
       ],
     },
     {
