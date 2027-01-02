@@ -11,7 +11,8 @@ import { VegMark } from '../ui/VegMark'
 import './shop.css'
 import { Img } from '../ui/Img'
 import { DeliveryCheck } from './DeliveryCheck'
-import { COD_ENABLED } from '../../lib/features'
+import { COD_ENABLED, GUJARAT_ONLY } from '../../lib/features'
+import { whatsappOrderHref } from '../../lib/contact'
 import { trackAddToCart } from '../../lib/metaPixel'
 
 const { shop } = site
@@ -37,6 +38,7 @@ export function Shop({ page = false }: { page?: boolean }) {
   const [flash, setFlash] = useState<'add' | null>(null)
   const [status, setStatus] = useState('')
   const buttons = useRef<HTMLDivElement>(null)
+  const outsideHref = whatsappOrderHref({ pincode: '', qty })
   const add = useCart((s) => s.add)
   const setCartQty = useCart((s) => s.setCartQty)
   const openCart = useUi((s) => s.openCart)
@@ -168,6 +170,21 @@ export function Shop({ page = false }: { page?: boolean }) {
             </li>
           </ul>
 
+          {GUJARAT_ONLY && (
+            <p data-reveal="up" style={d(0.4)} className="m-0 mt-5 rounded-[14px] border border-gold/35 bg-card px-4 py-3 text-[13.5px] font-medium leading-[1.5] text-body">
+              <strong className="text-ink">{shop.gujarat.lead}</strong>
+              {outsideHref && (
+                <>
+                  {' '}
+                  {shop.gujarat.rest}{' '}
+                  {/* Same tab: in-app browsers (Instagram, Facebook) often block new ones. */}
+                  <a href={outsideHref} className="font-bold text-brown underline">
+                    {shop.gujarat.link}
+                  </a>
+                </>
+              )}
+            </p>
+          )}
           <div ref={buttons} data-reveal="up" style={d(0.45)} className="mt-[30px] flex flex-wrap items-center gap-3.5">
             <div role="group" aria-label={shop.qtyLabel} className="flex h-14 items-center rounded-full border-2 border-brown">
               <button
@@ -297,7 +314,7 @@ function BuyBar({ watch, qty, onBuy }: { watch: RefObject<HTMLDivElement | null>
     <div className="fixed inset-x-0 bottom-0 z-30 flex h-[68px] items-center justify-between gap-3 border-t border-gold/35 bg-card px-4 shadow-[0_-8px_24px_rgba(43,20,11,.12)] sm:hidden">
       <span>
         <span className="block text-[19px] font-extrabold leading-tight text-ink">{formatPaise(PRICE_PAISE * qty)}</span>
-        <span className="block text-[11.5px] font-semibold text-muted">{shop.barNote}</span>
+        <span className="block text-[11.5px] font-semibold text-muted">{GUJARAT_ONLY ? shop.barNoteGujarat : shop.barNote}</span>
       </span>
       <Button size="sm" className="!px-8 !py-3.5 !text-[15px]" onClick={onBuy}>
         {shop.buyNow}

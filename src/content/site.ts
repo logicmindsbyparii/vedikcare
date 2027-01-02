@@ -307,6 +307,10 @@ export const site = {
     buyNow: 'Buy now',
     /** Under the price in the phone's buy bar. */
     barNote: 'Box of 28 · free delivery',
+    /** The same while we deliver only within Gujarat (GUJARAT_ONLY). */
+    barNoteGujarat: 'Free delivery in Gujarat',
+    /** Above the buttons while we deliver only within Gujarat; the link opens WhatsApp. */
+    gujarat: { lead: 'We deliver within Gujarat for now.', rest: 'Elsewhere in India?', link: 'Send us a request on WhatsApp' },
     note: 'Sold as a box of 28 — sachets are not sold individually. Free delivery · secure payment via Razorpay.',
     /** Shown after the note while cash on delivery is switched on (COD_ENABLED). */
     codNote: 'Cash on delivery available at no extra charge.',
