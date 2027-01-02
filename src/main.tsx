@@ -1,9 +1,11 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { reloadWhenStale } from './lib/staleReload'
 import { AppRouter } from './router'
 import { restoreCartFromLink } from './store/cart'
 import './styles/index.css'
 
+reloadWhenStale(window)
 restoreCartFromLink()
 
 createRoot(document.getElementById('root')!).render(
