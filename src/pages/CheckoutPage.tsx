@@ -13,6 +13,7 @@ import { checkoutSchema, deliversTo, fieldErrors, GUJARAT, GUJARAT_ONLY_TEXT, no
 import { computeTotals, FREE_DELIVERY, type PaymentMethod, type Shipping } from '../shared/pricing'
 import { COUPON_PREFILL_KEY } from '../shared/promos'
 import { STATE_NAMES } from '../shared/states'
+import { getJson } from '../lib/fetchRetry'
 import { PRODUCT_SKU, useCart } from '../store/cart'
 import { useAccount } from '../store/account'
 import { useUi } from '../store/ui'
@@ -224,10 +225,9 @@ export default function CheckoutPage() {
     if (!/^[1-9]\d{5}$/.test(form.pincode)) return
     const ctrl = new AbortController()
     let cancelled = false
-    const timer = window.setTimeout(() => ctrl.abort(), 6000) // the server gives up at 4 s
     const setPin = (state: PinState) => setLookup({ pin: form.pincode, state })
-    fetch(`/api/pincode/${form.pincode}`, { signal: ctrl.signal })
-      .then((r) => r.json() as Promise<{ status: string; city?: string; state?: string; deliverable?: boolean }>)
+    // The server gives up on India Post at 4 s.
+    getJson<{ status: string; city?: string; state?: string; deliverable?: boolean }>(`/api/pincode/${form.pincode}`, { timeouts: [5000, 6000], signal: ctrl.signal })
       .then((r) => {
         if (cancelled) return
         if (r.status !== 'found' || !r.city || !r.state) {
@@ -246,12 +246,10 @@ export default function CheckoutPage() {
         setErrors((e) => ({ ...e, city: undefined, state: undefined }))
       })
       .catch(() => {
-        if (!cancelled) setPin('unavailable') // timeout or network error → manual entry
+        if (!cancelled) setPin('unavailable') // both attempts failed → manual entry
       })
-      .finally(() => clearTimeout(timer))
     return () => {
       cancelled = true
-      clearTimeout(timer)
       ctrl.abort()
     }
   }, [form.pincode])

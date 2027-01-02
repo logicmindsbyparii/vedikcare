@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { getJson } from './fetchRetry'
 
 /**
  * Shadowfax connected (see server/shadowfax.ts): each pincode is checked with the courier
@@ -34,23 +35,21 @@ export function useShippingQuote(pincode: string, qty: number, refresh = 0): Quo
     const ctrl = new AbortController()
     let cancelled = false
     const done = (state: QuoteState) => !cancelled && setAnswer({ key, state })
-    let giveUp = 0
     const timer = window.setTimeout(() => {
-      giveUp = window.setTimeout(() => ctrl.abort(), 15000)
-      fetch(`/api/shipping/quote?pincode=${pincode}&qty=${qty}`, { signal: ctrl.signal })
-        .then((r) => r.json() as Promise<{ status?: string; paise?: number; etdDays?: number | null; etdDate?: string | null; cod?: boolean }>)
+      getJson<{ status?: string; paise?: number; etdDays?: number | null; etdDate?: string | null; cod?: boolean }>(`/api/shipping/quote?pincode=${pincode}&qty=${qty}`, {
+        timeouts: [6000, 10000],
+        signal: ctrl.signal,
+      })
         .then((r) => {
           if (r.status === 'ok' && typeof r.paise === 'number') done({ status: 'ok', paise: r.paise, etdDays: r.etdDays ?? null, etdDate: r.etdDate ?? null, cod: r.cod !== false })
           else done({ status: r.status === 'not_serviceable' ? 'not_serviceable' : 'unavailable' })
         })
-        // Network error, bad JSON or the 15 s limit → "unavailable" (a cleanup abort is ignored).
+        // Both attempts failed → "unavailable" (a cleanup abort is ignored).
         .catch(() => done({ status: 'unavailable' }))
-        .finally(() => clearTimeout(giveUp))
     }, 250)
     return () => {
       cancelled = true
       clearTimeout(timer)
-      clearTimeout(giveUp)
       ctrl.abort()
     }
   }, [active, key, pincode, qty])
