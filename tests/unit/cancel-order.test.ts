@@ -17,7 +17,8 @@ vi.mock('../../server/db.js', () => ({
 }))
 
 import { cancelOrder } from '../../server/cancel-order'
-import { cancelShadowfax, shadowfaxConfig } from '../../server/shadowfax'
+import { applyCourierEvent } from '../../server/courier-events'
+import { cancelShadowfax, latestEvent, parseTracked, shadowfaxConfig } from '../../server/shadowfax'
 
 const env = { SHADOWFAX_TOKEN: 'tok', SHADOWFAX_PICKUP_PINCODE: '395007', SHADOWFAX_PICKUP_ADDRESS: 'A', SHADOWFAX_PICKUP_CITY: 'Surat', SHADOWFAX_PICKUP_PHONE: '9876543210' }
 const app = { siteUrl: 'https://x.test', adminAlertEmails: [], whatsappEnabled: false, gst: { registered: false } } as unknown as Config
@@ -121,5 +122,41 @@ describe('cancel an order', () => {
     expect(await cancelOrder('o1', input, app)).toEqual({ status })
     expect(calls).toEqual([])
     expect(s.rpc).toEqual([])
+  })
+})
+
+describe('cancelled in Shadowfax', () => {
+  const ev = (status = 'CANCELLED BY SELLER', awb = 'SF1') => ({ awb, courierName: 'Shadowfax', status, statusAt: null, etd: null, channelOrderId: 'VC-000042', trackingUrl: null })
+  const alerts = { ...app, adminAlertEmails: ['shop@example.com'] } as Config
+  const fns = () => s.rpc.map((r) => r[0])
+
+  it('cancels a packed order here and emails the customer and the shop', async () => {
+    s.order = order({ courier_status: 'CANCELLED BY SELLER', needs_review: true })
+    expect(await applyCourierEvent(ev(), alerts)).toBe('cancelled')
+    expect(s.rpc[1]).toEqual(['cancel_order', expect.objectContaining({ p_order: 'o1', p_tracking: 'SF1', p_reason: 'Cancelled in Shadowfax', p_actor: null })])
+    expect(s.mails.map((m) => (m.to as string[])[0])).toEqual(['asha@example.com', 'shop@example.com'])
+  })
+
+  it('leaves a shipped order, another AWB and other problems alone', async () => {
+    s.order = order({ courier_status: 'CANCELLED BY SELLER', fulfilment_status: 'shipped', needs_review: true })
+    expect(await applyCourierEvent(ev(), app)).toBe('updated')
+    s.order = order({ courier_status: 'CANCELLED BY SELLER', needs_review: true })
+    expect(await applyCourierEvent(ev('CANCELLED BY SELLER', 'SFOLD'), app)).toBe('updated')
+    s.order = order({ courier_status: 'PICKUP EXCEPTION - QC FAILED', needs_review: true })
+    expect(await applyCourierEvent(ev('PICKUP EXCEPTION - QC FAILED'), app)).toBe('updated')
+    expect(fns()).not.toContain('cancel_order')
+    expect(s.mails).toEqual([])
+  })
+
+  it('believes the order status when there is no scan for the cancellation', () => {
+    const t = parseTracked({ order_details: { awb_number: 'SF1', status: 'cancelled_by_seller', status_display: 'Cancelled By Seller' }, tracking_details: [{ status_id: 'assigned_for_seller_pickup', status: 'Assigned', created: '2027-01-01T10:00:00Z' }] })!
+    expect(latestEvent(t)).toMatchObject({ status: 'CANCELLED BY SELLER', statusAt: null })
+  })
+
+  it('the admin button accepts “Cancelled by seller” without calling cancel again', async () => {
+    const calls: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => (calls.push(url), new Response(JSON.stringify({ order_details: { awb_number: 'SF1', status: 'x', status_display: 'Cancelled By Seller' }, tracking_details: [] }))))
+    expect(await cancelOrder('o1', input, app)).toMatchObject({ status: 'cancelled', courier: 'cancelled' })
+    expect(calls.filter((u) => u.includes('/cancel/'))).toEqual([])
   })
 })

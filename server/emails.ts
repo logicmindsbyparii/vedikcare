@@ -184,6 +184,17 @@ ${button(admin, 'Open in admin')}`
   return { subject, text, html: layout(cfg, { preheader: `${o.order_no}: ${status}`, heading: 'Delivery problem', body, test: o.is_test }) }
 }
 
+/** The shipment was cancelled at Shadowfax before pickup, so the site cancelled the order. */
+export function adminCourierCancelled(o: OrderRow, cfg: Config): EmailContent {
+  const admin = `${cfg.siteUrl}/admin/orders?order=${encodeURIComponent(o.order_no)}`
+  const due = o.payment_method === 'cod' ? 0 : o.total_paise - o.refunded_paise
+  const line = `The shipment for ${o.order_no} (${o.name}, AWB ${o.tracking_no ?? '—'}) was cancelled in Shadowfax, so the order is now cancelled on the website too. The customer has been emailed.`
+  const money = due > 0 ? `The customer paid online: refund ${rs(due)} in the Razorpay dashboard.` : ''
+  const body = `<p style="margin:0;">${esc(line)}</p>${money ? `<p style="margin:14px 0 0;"><strong style="color:${C.ink};">${esc(money)}</strong></p>` : ''}
+${button(admin, 'Open in admin')}`
+  return { subject: `Order ${o.order_no} cancelled in Shadowfax${due > 0 ? ' — refund due' : ''}`, text: `${line}\n${money ? `${money}\n` : ''}Open in admin: ${admin}`, html: layout(cfg, { preheader: line, heading: 'Order cancelled', body, test: o.is_test }) }
+}
+
 /** The site could not book the courier / pickup (usually: wallet balance too low). */
 export function adminShipFailed(o: OrderRow, reason: string, cfg: Config): EmailContent {
   const admin = `${cfg.siteUrl}/admin/orders?order=${encodeURIComponent(o.order_no)}`

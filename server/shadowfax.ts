@@ -30,7 +30,7 @@
 import { MAX_QTY, site } from '../src/content/site.js'
 import { PINCODE_RE } from '../src/shared/checkout.js'
 import type { Config } from './config.js'
-import { shippable, SKU, type CourierEvent, type QuoteResult } from './courier.js'
+import { courierCancelled, shippable, SKU, type CourierEvent, type QuoteResult } from './courier.js'
 import { applyCourierEvent } from './courier-events.js'
 import { db, must } from './db.js'
 import { adminShipFailed } from './emails.js'
@@ -426,7 +426,8 @@ export async function bulkTrackShadowfax(awbs: string[], opts: Opts = {}): Promi
  * record yet, e.g. just booked). The newest scan wins; without scans, the order's own status.
  */
 export function latestEvent(t: Tracked): CourierEvent | null {
-  const last = t.history.at(-1)
+  // Cancelled is final: Shadowfax may show it on the order without adding a scan for it.
+  const last = courierCancelled(t.status) && !courierCancelled(t.history.at(-1)?.status) ? undefined : t.history.at(-1)
   const code = last?.statusId ?? t.statusId
   const status = code ? shadowfaxStatus(code, last?.status ?? t.status) : null
   if (!status) return null
@@ -446,7 +447,7 @@ export async function syncTracked(t: Tracked, app: Config) {
  */
 export async function syncOpenShipments(app: Config, opts: Opts = {}) {
   const cfg = opts.cfg === undefined ? shadowfaxConfig() : opts.cfg
-  if (!cfg) return { checked: 0, updated: 0, missing: 0 }
+  if (!cfg) return { checked: 0, updated: 0, cancelled: 0, missing: 0 }
   const open = must(
     await db()
       .from('orders')
@@ -461,12 +462,14 @@ export async function syncOpenShipments(app: Config, opts: Opts = {}) {
   ) as { tracking_no: string }[]
   const tracked = await bulkTrackShadowfax(open.map((o) => awbFrom(o.tracking_no)), { ...opts, cfg })
   let updated = 0
+  let cancelled = 0
   for (const t of tracked) {
     const r = await syncTracked(t, app)
-    if (r === 'advanced' || r === 'updated') updated++
+    if (r === 'advanced' || r === 'updated' || r === 'cancelled') updated++
+    if (r === 'cancelled') cancelled++
   }
-  log('shadowfax_sync', { checked: open.length, found: tracked.length, updated })
-  return { checked: open.length, updated, missing: open.length - tracked.length }
+  log('shadowfax_sync', { checked: open.length, found: tracked.length, updated, cancelled })
+  return { checked: open.length, updated, cancelled, missing: open.length - tracked.length }
 }
 
 // ── Tracking webhook ─────────────────────────────────────────────────────────
