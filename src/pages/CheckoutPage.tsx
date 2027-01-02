@@ -11,7 +11,7 @@ import { loadRazorpay, openRazorpay, type CreatedOrder, type RazorpaySuccess } f
 import { deliveryLabel, etaText, LIVE_SHIPPING, PINCODE_KEY, useShippingQuote, type QuoteState } from '../lib/shipping'
 import { checkoutSchema, deliversTo, fieldErrors, GUJARAT, GUJARAT_ONLY_TEXT, normalizeMobile, type CheckoutField } from '../shared/checkout'
 import { computeTotals, FREE_DELIVERY, type PaymentMethod, type Shipping } from '../shared/pricing'
-import { COUPON_PREFILL_KEY } from '../shared/promos'
+import { COUPON_PREFILL_KEY, type SuggestedCoupon } from '../shared/promos'
 import { STATE_NAMES } from '../shared/states'
 import { getJson } from '../lib/fetchRetry'
 import { PRODUCT_SKU, useCart } from '../store/cart'
@@ -1015,7 +1015,18 @@ function CouponBox({
   const [open, setOpen] = useState(!!prefill)
   const [code, setCode] = useState(prefill)
   const [busy, setBusy] = useState(false)
+  const [suggested, setSuggested] = useState<SuggestedCoupon[]>([])
   const id = useId()
+
+  // Coupons the admin chose to show; none (or an error) leaves just the code field.
+  useEffect(() => {
+    const ctrl = new AbortController()
+    fetch('/api/coupons', { signal: ctrl.signal })
+      .then((r) => r.json() as Promise<{ coupons?: SuggestedCoupon[] }>)
+      .then((r) => setSuggested(r.coupons ?? []))
+      .catch(() => undefined)
+    return () => ctrl.abort()
+  }, [])
 
   const apply = useCallback(
     async (raw: string) => {
@@ -1085,6 +1096,34 @@ function CouponBox({
 
   return (
     <div className="mt-[18px]">
+      {suggested.length > 0 && (
+        <div className="mb-3.5">
+          <h3 className="co-lbl m-0">Available coupons</h3>
+          <ul className="m-0 mt-2 grid list-none gap-2 p-0">
+            {suggested.map((c) => (
+              <li key={c.code} className="flex items-center gap-3 rounded-[14px] border border-dashed border-gold/60 bg-cream px-4 py-2.5">
+                <span className="min-w-0 flex-1">
+                  <strong className="block break-words text-[14px] tracking-[.06em] text-ink">{c.code}</strong>
+                  <span className="co-hint block">{c.summary}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(true) // shows the reason if it can't be used
+                    setCode(c.code)
+                    void apply(c.code)
+                  }}
+                  disabled={busy || disabled}
+                  aria-label={`Apply coupon ${c.code}`}
+                  className="min-h-11 cursor-pointer rounded-full border-2 border-brown bg-transparent px-5 text-[13.5px] font-extrabold text-brown hover:bg-brown hover:text-[#FFF3DA] disabled:cursor-wait disabled:opacity-60"
+                >
+                  Apply
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {!open ? (
         <button type="button" onClick={() => setOpen(true)} className="cursor-pointer border-0 bg-transparent p-0 text-sm font-bold text-brown underline underline-offset-[3px]">
           Have a coupon code?

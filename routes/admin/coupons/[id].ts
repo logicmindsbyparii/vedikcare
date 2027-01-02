@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { isResponse, requireAdmin } from '../../../server/admin-auth.js'
 import { badRequest, json, lastSegment } from '../../../server/http.js'
-import { deleteCoupon, setCouponActive, updateCoupon } from '../../../server/promos.js'
+import { deleteCoupon, setCouponActive, setCouponShown, updateCoupon } from '../../../server/promos.js'
 import { issuesByField } from '../../../server/zod-errors.js'
 import { couponInputSchema } from '../../../src/shared/promos.js'
 
@@ -10,7 +10,7 @@ const idOf = (request: Request) => {
   return z.string().uuid().safeParse(id).success ? id : null
 }
 
-/** PATCH /api/admin/coupons/:id — { active } toggles; a full CouponInput edits. */
+/** PATCH /api/admin/coupons/:id — { active } or { showOnSite } toggles; a full CouponInput edits. */
 export async function PATCH(request: Request) {
   const admin = await requireAdmin(request)
   if (isResponse(admin)) return admin
@@ -19,6 +19,10 @@ export async function PATCH(request: Request) {
   const raw = (await request.json().catch(() => null)) as Record<string, unknown> | null
   if (raw && Object.keys(raw).length === 1 && typeof raw.active === 'boolean') {
     const c = await setCouponActive(id, raw.active)
+    return c ? json({ coupon: c }) : json({ error: 'Coupon not found' }, { status: 404 })
+  }
+  if (raw && Object.keys(raw).length === 1 && typeof raw.showOnSite === 'boolean') {
+    const c = await setCouponShown(id, raw.showOnSite)
     return c ? json({ coupon: c }) : json({ error: 'Coupon not found' }, { status: 404 })
   }
   const parsed = couponInputSchema.safeParse(raw)

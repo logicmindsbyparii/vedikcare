@@ -20,6 +20,7 @@ type Coupon = {
   once_per_customer: boolean
   used_count: number
   active: boolean
+  show_on_site: boolean
   live: boolean
   summary: string
   discount_given_paise: number
@@ -40,9 +41,10 @@ type Draft = {
   usageLimit: string
   oncePerCustomer: boolean
   active: boolean
+  showOnSite: boolean
 }
 
-const EMPTY: Draft = { code: '', description: '', kind: 'percent', value: '10', maxDiscount: '', minOrder: '', startsAt: '', endsAt: '', usageLimit: '', oncePerCustomer: false, active: true }
+const EMPTY: Draft = { code: '', description: '', kind: 'percent', value: '10', maxDiscount: '', minOrder: '', startsAt: '', endsAt: '', usageLimit: '', oncePerCustomer: false, active: true, showOnSite: false }
 
 const rupeesToPaise = (v: string) => (v.trim() === '' ? null : Math.round(Number(v) * 100))
 const paiseToRupees = (p: number | null) => (p === null || p === 0 ? '' : String(p / 100))
@@ -63,6 +65,7 @@ function toDraft(c: Coupon): Draft {
     usageLimit: c.usage_limit === null ? '' : String(c.usage_limit),
     oncePerCustomer: c.once_per_customer,
     active: c.active,
+    showOnSite: c.show_on_site,
   }
 }
 
@@ -79,6 +82,7 @@ function toInput(d: Draft): unknown {
     usageLimit: d.usageLimit.trim() === '' ? null : Math.round(Number(d.usageLimit)),
     oncePerCustomer: d.oncePerCustomer,
     active: d.active,
+    showOnSite: d.showOnSite,
   } satisfies Record<keyof CouponInput, unknown>
 }
 
@@ -112,6 +116,16 @@ export default function AdminCoupons() {
     try {
       await adminJson(`/api/admin/coupons/${c.id}`, { method: 'PATCH', body: JSON.stringify({ active: !c.active }) })
       notify(`${c.code} ${c.active ? 'turned off' : 'turned on'}`)
+      load()
+    } catch (err) {
+      handleError(err, 'Could not update the coupon')
+    }
+  }
+
+  const show = async (c: Coupon) => {
+    try {
+      await adminJson(`/api/admin/coupons/${c.id}`, { method: 'PATCH', body: JSON.stringify({ showOnSite: !c.show_on_site }) })
+      notify(c.show_on_site ? `${c.code} is no longer shown at checkout` : c.live ? `${c.code} is now shown at checkout` : `${c.code} will be shown at checkout once it is live`)
       load()
     } catch (err) {
       handleError(err, 'Could not update the coupon')
@@ -156,7 +170,7 @@ export default function AdminCoupons() {
             <table className="w-full border-collapse">
               <thead>
                 <tr>
-                  {['CODE', 'DISCOUNT', 'VALID', 'USED', 'GIVEN', 'STATUS', ''].map((h, i) => (
+                  {['CODE', 'DISCOUNT', 'VALID', 'USED', 'GIVEN', 'STATUS', 'SHOW ON WEBSITE', ''].map((h, i) => (
                     <th key={i} scope="col" className={`adm-th ${h === 'USED' || h === 'GIVEN' ? 'text-right' : ''}`}>
                       {h || <span className="sr-only">Actions</span>}
                     </th>
@@ -189,6 +203,19 @@ export default function AdminCoupons() {
                       <td className="adm-td">
                         <span className={`adm-pill ${st.style}`}>{st.label}</span>
                       </td>
+                      <td className="adm-td">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={c.show_on_site}
+                          aria-label={`Show ${c.code} at checkout`}
+                          onClick={() => show(c)}
+                          className={`relative h-[26px] w-[46px] cursor-pointer rounded-full border-0 p-0 transition-colors ${c.show_on_site ? 'bg-veg' : 'bg-[#CDBBA2]'}`}
+                        >
+                          <span aria-hidden="true" className={`absolute left-[3px] top-[3px] size-5 rounded-full bg-white transition-transform ${c.show_on_site ? 'translate-x-5' : ''}`} />
+                        </button>
+                        {c.show_on_site && !c.live && <div className="mt-1 text-[11.5px] font-medium text-muted">Hidden until live</div>}
+                      </td>
                       <td className="adm-td text-right">
                         <span className="inline-flex gap-1.5">
                           <button type="button" className="adm-btn adm-btn-outline !px-3 !py-1.5 !text-[12px]" onClick={() => toggle(c)}>
@@ -204,7 +231,7 @@ export default function AdminCoupons() {
                 })}
                 {coupons && !coupons.length && (
                   <tr>
-                    <td colSpan={7} className="adm-td py-12 text-center text-muted">
+                    <td colSpan={8} className="adm-td py-12 text-center text-muted">
                       No coupons yet. Create one, then show it on the website from <strong>Offers &amp; festive</strong>.
                     </td>
                   </tr>
@@ -327,6 +354,9 @@ function CouponForm({ id, initial, onClose, onSaved, onError }: { id: string | n
         </Check>
         <Check checked={d.active} onChange={(v) => set('active', v)}>
           Active
+        </Check>
+        <Check checked={d.showOnSite} onChange={(v) => set('showOnSite', v)}>
+          Show on website <span className="block text-[12px] font-medium text-muted">Suggested to everyone at checkout. Leave off for private codes.</span>
         </Check>
         <div className="rounded-[14px] border border-dashed border-gold-text/40 bg-white px-4 py-3 text-[13px] text-body">
           <span className="adm-k">PREVIEW</span>

@@ -2,7 +2,7 @@
  * Coupons and offers: admin CRUD and the public offers feed (server only).
  */
 import { describeCoupon } from '../src/shared/coupons.js'
-import type { CouponInput, OfferInput, PublicOffer } from '../src/shared/promos.js'
+import type { CouponInput, OfferInput, PublicOffer, SuggestedCoupon } from '../src/shared/promos.js'
 import { isLive, ruleOf } from './coupons.js'
 import { db, must } from './db.js'
 import type { CouponRow, OfferRow } from './types.js'
@@ -19,6 +19,7 @@ const couponCols = (v: CouponInput) => ({
   usage_limit: v.usageLimit,
   once_per_customer: v.oncePerCustomer,
   active: v.active,
+  show_on_site: v.showOnSite,
 })
 
 const offerCols = (v: OfferInput) => ({
@@ -85,6 +86,19 @@ export async function updateCoupon(id: string, v: CouponInput) {
 export async function setCouponActive(id: string, active: boolean) {
   const c = must(await db().from('coupons').update({ active }).eq('id', id).select('*').maybeSingle(), 'toggle coupon') as CouponRow | null
   return c
+}
+
+export async function setCouponShown(id: string, show_on_site: boolean) {
+  return must(await db().from('coupons').update({ show_on_site }).eq('id', id).select('*').maybeSingle(), 'show coupon') as CouponRow | null
+}
+
+/**
+ * Coupons suggested at checkout: chosen by the admin and usable right now. The summary is worked out
+ * from the rule; the admin's own description can be a private note, so it isn't used here.
+ */
+export async function suggestedCoupons(now = Date.now()): Promise<SuggestedCoupon[]> {
+  const rows = must(await db().from('coupons').select('*').eq('active', true).eq('show_on_site', true).order('created_at', { ascending: false }).limit(20), 'suggested coupons') as CouponRow[]
+  return rows.filter((c) => isLive(c, now)).slice(0, 5).map((c) => ({ code: c.code, summary: describeCoupon(ruleOf(c)) }))
 }
 
 /** Delete a coupon nobody has used; one already on an order is deactivated instead (kept for the record). */
